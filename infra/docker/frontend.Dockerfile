@@ -6,6 +6,6 @@ RUN npm install
 COPY frontend/ ./
 RUN npm run build
 
-FROM caddy:2.8-alpine
+FROM caddy:2.11-alpine
 COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv
