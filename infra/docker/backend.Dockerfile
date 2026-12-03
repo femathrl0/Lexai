@@ -1,5 +1,5 @@
 # Backend (FastAPI): só o grupo "backend" — nenhuma biblioteca de ML (tests/backend/test_sem_ml.py).
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.13.4 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1

@@ -1,6 +1,6 @@
 # Worker: o único processo que carrega modelos. Torch CPU por padrão (índice CPU do PyTorch no uv.lock); para GPU
 # NVIDIA, use um host com o Ollama/LLM na GPU e mantenha os encoders na CPU, ou gere uma imagem com TORCH_INDEX=cu124.
-FROM python:3.12-slim
+FROM python:3.15-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.4 /uv /bin/uv
 ARG COM_OCR=false
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv PATH=/opt/venv/bin:$PATH \
