@@ -14,7 +14,7 @@ jobs:
     name: Lint, contratos, isolamento e testes
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with: { enable-cache: true, cache-dependency-glob: uv.lock }
       - run: uv python install 3.12
@@ -43,7 +43,7 @@ jobs:
     name: DAGs do Airflow
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Carregar as DAGs com o Airflow 3.1.3 (sem erro de importação, 3 DAGs)
         run: >
           docker run --rm -v "$PWD:/opt/lexai/app:ro" -w /opt/lexai/app -e PYTHONPATH=/opt/lexai/app
@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
