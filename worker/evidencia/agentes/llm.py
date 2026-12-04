@@ -1,9 +1,19 @@
-"""Cliente mínimo do Ollama com saída estruturada (JSON Schema) e uma nova tentativa fora do contrato."""
+"""Clientes de LLM dos agentes, com saída estruturada (JSON Schema) e uma nova tentativa fora do contrato.
+
+- `ClienteOllama`: o modelo local (M4).
+- `ClienteAPI`: API compatível com OpenAI (`/chat/completions`), para o servidor hospedado, com o mesmo modelo.
+  **Só recebe texto já mascarado pela Triagem**: os agentes montam o prompt com `pergunta_sanitizada` e com trechos
+  do corpus ou do documento já mascarados (tests/agentes/test_llm_api.py prova que o CPF não sai).
+
+`cliente_llm()` escolhe pelo `LLM_BACKEND` (`ollama`, o padrão, ou `api`).
+"""
 from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.request
+from collections.abc import Mapping
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -25,24 +35,15 @@ def _ms(ns: int | float | None) -> float:
     return round((ns or 0) / 1e6, 1)
 
 
-class ClienteOllama:
-    def __init__(self, modelo: str | None = None, host: str | None = None, timeout: float = 300):
-        self.modelo = modelo or os.getenv("LLM_MODELO", "qwen3:8b")
-        self.host = (host or os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")).rstrip("/")
-        self.timeout = timeout
-        # Mesmas opções da geração herdada (worker/evidencia/explicador.py), para comparabilidade.
-        self.opcoes = dict(temperature=0, seed=42, num_ctx=16384, num_predict=1500)
-        # Uso da última chamada a `gerar`, somado entre as tentativas (a que falhou também custou tempo e tokens).
-        self.uso: dict[str, int | float] = {}
+class _ComContrato:
+    """`gerar` comum: valida a saída no esquema, refaz uma vez e soma o uso das tentativas em `self.uso`
+    (a tentativa que falhou também custou tempo e tokens)."""
+
+    uso: dict[str, int | float]
 
     def _chamar(self, sistema: str, usuario: str, schema: dict) -> tuple[str, dict]:
-        corpo = dict(model=self.modelo, stream=False, think=False, format=schema, options=self.opcoes,
-                     messages=[dict(role="system", content=sistema), dict(role="user", content=usuario)])
-        req = urllib.request.Request(f"{self.host}/api/chat", data=json.dumps(corpo).encode(),
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            resposta = json.loads(r.read())
-        return resposta["message"]["content"], resposta
+        """Devolve (conteúdo, metadados no formato do Ollama: prompt_eval_count, eval_count, durações em ns)."""
+        raise NotImplementedError
 
     def gerar(self, sistema: str, usuario: str, formato: type[M]) -> M:
         schema = formato.model_json_schema()
@@ -63,3 +64,66 @@ class ClienteOllama:
                 uso["falhas_esquema"] += 1
                 erro = e
         raise SaidaForaDoContrato(str(erro))
+
+
+class ClienteOllama(_ComContrato):
+    def __init__(self, modelo: str | None = None, host: str | None = None, timeout: float = 300):
+        self.modelo = modelo or os.getenv("LLM_MODELO", "qwen3:8b")
+        self.host = (host or os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")).rstrip("/")
+        self.timeout = timeout
+        # Mesmas opções da geração herdada (worker/evidencia/explicador.py), para comparabilidade.
+        self.opcoes = dict(temperature=0, seed=42, num_ctx=16384, num_predict=1500)
+        self.uso = {}
+
+    def _chamar(self, sistema: str, usuario: str, schema: dict) -> tuple[str, dict]:
+        corpo = dict(model=self.modelo, stream=False, think=False, format=schema, options=self.opcoes,
+                     messages=[dict(role="system", content=sistema), dict(role="user", content=usuario)])
+        req = urllib.request.Request(f"{self.host}/api/chat", data=json.dumps(corpo).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            resposta = json.loads(r.read())
+        return resposta["message"]["content"], resposta
+
+
+def _post_json(url: str, corpo: dict, cabecalhos: dict, timeout: float) -> dict:
+    """Ponto único de rede da API (trocado nos testes)."""
+    req = urllib.request.Request(url, data=json.dumps(corpo).encode(),
+                                 headers={"Content-Type": "application/json", **cabecalhos})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+class ClienteAPI(_ComContrato):
+    """LLM por API compatível com OpenAI (OpenRouter ou equivalente), com o mesmo modelo do M4."""
+
+    def __init__(self, modelo: str, url: str, chave: str, timeout: float = 300):
+        self.modelo = modelo
+        self.url = url.rstrip("/")
+        self._chave = chave
+        self.timeout = timeout
+        self.opcoes = dict(temperature=0, seed=42, max_tokens=1500)
+        self.uso = {}
+
+    def __repr__(self) -> str:  # a chave nunca vai para log nem traceback
+        return f"ClienteAPI(modelo={self.modelo!r}, url={self.url!r})"
+
+    def _chamar(self, sistema: str, usuario: str, schema: dict) -> tuple[str, dict]:
+        corpo = dict(model=self.modelo, **self.opcoes,
+                     messages=[dict(role="system", content=sistema), dict(role="user", content=usuario)],
+                     response_format=dict(type="json_schema",
+                                          json_schema=dict(name=schema.get("title", "saida"), schema=schema)))
+        t0 = time.perf_counter()
+        r = _post_json(f"{self.url}/chat/completions", corpo, {"Authorization": f"Bearer {self._chave}"}, self.timeout)
+        u = r.get("usage") or {}
+        meta = dict(prompt_eval_count=u.get("prompt_tokens"), eval_count=u.get("completion_tokens"),
+                    total_duration=(time.perf_counter() - t0) * 1e9, load_duration=0)
+        return r["choices"][0]["message"]["content"], meta
+
+
+def cliente_llm(modelo: str | None = None, env: Mapping[str, str] = os.environ) -> LLM:
+    """`LLM_BACKEND=api` → ClienteAPI(LLM_API_MODELO, LLM_API_URL, LLM_API_CHAVE); senão, o Ollama local."""
+    if env.get("LLM_BACKEND", "ollama") == "api":
+        if not env.get("LLM_API_CHAVE"):
+            raise RuntimeError("LLM_API_CHAVE ausente")
+        return ClienteAPI(env.get("LLM_API_MODELO") or modelo or "qwen/qwen3-8b", env["LLM_API_URL"], env["LLM_API_CHAVE"])
+    return ClienteOllama(modelo or env.get("LLM_MODELO"))

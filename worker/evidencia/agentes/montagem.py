@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .analise import AgenteAnalise
 from .comunicacao import AgenteComunicacao
-from .llm import ClienteOllama
+from .llm import cliente_llm
 from .orquestrador import Orquestrador
 from .pesquisa import AgentePesquisa
 from .triagem import AgenteTriagem
@@ -34,7 +34,7 @@ def montar(buscador: str = "local", modelo: str | None = None, nli: bool = True,
     modelos = em_uso()
     rr, nli_cfg = modelos["reranker"], modelos["verificador_nli"]
     device = device or os.getenv("DISPOSITIVO") or None
-    llm = ClienteOllama(modelo)
+    llm = cliente_llm(modelo)
     buscador = os.getenv("LEXAI_BUSCADOR", buscador)
     if buscador == "corpus":  # índice único corpus_juridico, versão em uso (decisão 0001)
         from worker.ingestao.corpus_juridico import buscador_em_uso
