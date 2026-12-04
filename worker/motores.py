@@ -205,6 +205,7 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     from worker.evidencia.agentes.triagem import AgenteTriagem
     from worker.evidencia.busca_ferramenta import ExecutorFerramentas
     from worker.evidencia.clientes_llm import ClienteOllama, ClienteOpenAI
+    from worker.evidencia.complementar_corpus_unico import BuscaComplementarCorpusUnico
     from worker.evidencia.corpus_unico import RecuperadorCorpusUnico
     from worker.evidencia.recuperador import Configuracao
     from worker.evidencia.servico import Servico, montar_pedido_ferramentas
@@ -226,8 +227,11 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     rec = RecuperadorCorpusUnico(conexao, encoder=SentenceTransformer(emb.repo, revision=emb.revisao),
                                  reranker=CrossEncoder(rr.repo, revision=rr.revisao))
     config = Configuracao()
+    # 2ª passada e ferramenta leem corpus_juridico em uso, não as tabelas antigas lex_* (injeção, sem editar o v3.6)
+    complementar = BuscaComplementarCorpusUnico(rec)
     servico = Servico(principal, lambda pergunta, hoje: montar_pedido_ferramentas(pergunta, rec, config, hoje),
-                      fallback=fallback, executor=ExecutorFerramentas(rec, config))
+                      fallback=fallback, busca_complementar=complementar,
+                      executor=ExecutorFerramentas(rec, config, busca_complementar=complementar))
     nli = modelos["verificador_nli"]
     return MotorV36(servico, VerificadorNLI(nli.repo), AgenteTriagem(), versao=f"v3.6@{escolha.versao}",
                     limiar_sustenta=nli.limiar("sustenta", 0.55))
