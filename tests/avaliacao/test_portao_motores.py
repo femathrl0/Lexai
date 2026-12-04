@@ -81,7 +81,7 @@ def test_cli_registra_e_sai_com_zero_no_desvio(mlflow_local, tmp_path, capsys):
     assert run.data.tags["avaliacao.v36.demo"] == "v36-demo-run"
     assert run.info.run_name.startswith("portao-")
     decisao = json.loads((tmp_path / "decisao.json").read_text())
-    assert decisao["desvio"] is True and decisao["run_id"] == run_id
+    assert decisao["desvio"] is True and decisao["run_id"] == run_id and decisao["atual"] == "agentes"
 
 
 def test_dubles_gravados_passam_no_portao_sem_desvio(monkeypatch):
@@ -106,6 +106,8 @@ def test_dubles_gravados_passam_no_portao_sem_desvio(monkeypatch):
     assert resultados["v36"]["demo.taxa_fonte_esperada"] == 1.0
     d = decidir(resultados)
     assert not d.desvio, d.vetos
+    # determinístico: o dublê do agentes perde uma fonte esperada, para o teste a seco chegar à aprovação
+    assert d.vencedor == "v36" and resultados["agentes"]["demo.taxa_fonte_esperada"] < 1.0
 
 
 def test_duble_de_contrato_e_fiel_ao_trecho(motores_falsos):

@@ -57,10 +57,11 @@ def motores_falsos() -> dict[str, Motor]:
 class MotorGravado:
     """Motor que responde por pergunta, de forma fiel aos trechos (ver o docstring do módulo)."""
 
-    def __init__(self, nome: str):
+    def __init__(self, nome: str, sem_fonte_em: frozenset[str] = frozenset()):
         from avaliacao.conjuntos import carregar, carregar_regressao_bruto
 
         self.nome, self.versao = nome, f"{nome}@gravado"
+        self.sem_fonte_em = sem_fonte_em  # ids da demo em que o dublê não acha fonte (para o portão não empatar)
         self.publicar: Callable[[Any], None] = lambda e: None
         self._regressao = {c["pergunta"]: c["respostas_gravadas"]["corrigida"] for c in carregar_regressao_bruto()}
         self._demo = {c.pergunta: c for c in carregar("demo")}
@@ -76,7 +77,7 @@ class MotorGravado:
                     frases.append((re.sub(r"\s*\[Fontes? [^\]]+\]", "", frase), f["referencia"], f["texto"]))
             return frases
         caso = self._demo.get(pergunta)
-        fontes = caso.fontes_esperadas if caso else ()
+        fontes = caso.fontes_esperadas if caso and caso.id not in self.sem_fonte_em else ()
         return [("Esta é a regra aplicável ao que você perguntou.", f, f"{f}: texto do dispositivo (dublê).")
                 for f in fontes]
 
@@ -94,6 +95,8 @@ class MotorGravado:
             frases = self._frases(pergunta)
             for i, (texto, fonte, trecho) in enumerate(frases):
                 self.publicar(Frase(ordem=i, texto=texto, trecho_id=f"gravado:{i}", trecho_texto=trecho, fonte=fonte))
+            if not frases:
+                self.publicar(Aviso(categoria="sem_fonte", texto="Não encontrei fonte segura para isso."))
             acao, n = "responder", len(frases)
         self.publicar(Concluido(versoes=Versoes(motor=self.nome)))
         return dict(acao=acao, n_fontes=n, ms=round((time.perf_counter() - t0) * 1000, 1))
@@ -106,4 +109,6 @@ class MotorGravado:
 
 
 def motores_gravados() -> dict[str, MotorGravado]:
-    return {nome: MotorGravado(nome) for nome in ("agentes", "v36")}
+    """O dublê do agentes não acha a fonte de uma pergunta da demo: no teste a seco, o v36 vence sempre e o DAG
+    chega à aprovação (o motor em uso fixado é o agentes)."""
+    return {"agentes": MotorGravado("agentes", sem_fonte_em=frozenset({"demo_02"})), "v36": MotorGravado("v36")}

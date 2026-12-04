@@ -235,3 +235,14 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     nli = modelos["verificador_nli"]
     return MotorV36(servico, VerificadorNLI(nli.repo), AgenteTriagem(), versao=f"v3.6@{escolha.versao}",
                     limiar_sustenta=nli.limiar("sustenta", 0.55))
+
+
+def main() -> None:
+    """`python -m worker.motores`: o motor em uso agora (a última linha), para o DAG lexai_motor."""
+    escolha = resolver_motor()
+    print(f"motor em uso: {escolha.nome} (versão {escolha.versao}, origem {escolha.origem})")
+    print(escolha.nome)
+
+
+if __name__ == "__main__":
+    main()

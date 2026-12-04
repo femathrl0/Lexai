@@ -97,9 +97,14 @@ def avaliar(motor: str, conjunto: str, pasta: str) -> str:
                    f"{pasta}/{motor}-{conjunto}.json", "--cache", CACHE_AVALIACAO)
 
 
+MOTOR_EM_USO = comando("worker.motores")
+
+
 def PORTAO_MOTORES(pasta: str) -> str:  # noqa: N802
+    """O portão decide com o motor em uso agora como `--atual` (fica nele no desvio; a decisão grava qual era)."""
     resultados = [f"--resultado {m}={pasta}/{m}-{c}.json" for m in MOTORES for c in CONJUNTOS_MOTOR]
-    return comando("avaliacao.portao_motores", *resultados, "--saida", f"{pasta}/decisao.json")
+    return (f'ATUAL=$({MOTOR_EM_USO} | tail -1) && '
+            + comando("avaliacao.portao_motores", *resultados, "--atual", '"$ATUAL"', "--saida", f"{pasta}/decisao.json"))
 
 
 def REGISTRAR_MOTOR(pasta: str) -> str:  # noqa: N802

@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> None:
 
     tags = tags_padrao(avaliacao="portao", portao="desvio" if d.desvio else "aprovado", vencedor=d.vencedor,
                        **{f"avaliacao.{m}.{c}": r for m, rs in runs.items() for c, r in rs.items()})
-    saida = dict(asdict(d), resultados=resultados)
+    saida = dict(asdict(d), atual=a.atual, resultados=resultados)
     a.saida.parent.mkdir(parents=True, exist_ok=True)
     a.saida.write_text(json.dumps(saida, ensure_ascii=False, indent=2), encoding="utf-8")
     metricas = {f"{m}.{k}": v for m, ms in resultados.items() for k, v in ms.items()}
