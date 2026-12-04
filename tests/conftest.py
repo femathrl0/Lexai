@@ -33,9 +33,20 @@ def mlflow_local(tmp_path, monkeypatch):
     monkeypatch.setenv("MLFLOW_DISABLE_AGENT_HINT", "1")
     mlflow.set_tracking_uri(uri)
     mlflow.set_registry_uri(uri)
+    _esquecer_experimento(mlflow)
     yield mlflow
+    _esquecer_experimento(mlflow)
     mlflow.set_tracking_uri(None)
     mlflow.set_registry_uri(None)
+
+
+def _esquecer_experimento(mlflow):
+    """`set_experiment` guarda o id na memória do processo e em MLFLOW_EXPERIMENT_ID: num banco novo, esse id não
+    existe (o teste seguinte falharia com 'No Experiment with id=1')."""
+    import os
+
+    mlflow.tracking.fluent._active_experiment_id = None
+    os.environ.pop("MLFLOW_EXPERIMENT_ID", None)
 
 
 @pytest.fixture(autouse=True)
