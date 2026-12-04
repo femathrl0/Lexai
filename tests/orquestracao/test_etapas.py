@@ -42,7 +42,7 @@ def test_toda_dag_tem_id_unico_e_nao_faz_catchup():
                 ids.append(kw["dag_id"].value)
                 assert kw["catchup"].value is False, arq.name
                 assert "schedule" in kw and "start_date" in kw, arq.name
-    assert len(ids) == len(set(ids)) == 3
+    assert len(ids) == len(set(ids)) == 5
 
 
 def test_avaliar_monta_o_comando_com_cache():
@@ -85,3 +85,21 @@ def test_env_das_tarefas_vem_de_connections_e_variables():
     assert etapas.ENV_TAREFAS["LEXAI_SMOKE_SENHA"] == "{{ var.value.lexai_smoke_senha }}"
     assert all(v.startswith("{{") for v in etapas.ENV_TAREFAS.values())
     assert etapas.ASSET_CORPUS == "lexai://corpus_juridico/em_uso" and etapas.ASSET_PROMPTS == "lexai://prompts"
+
+
+def test_pasta_jinja_e_a_mesma_da_funcao():
+    jinja2 = __import__("pytest").importorskip("jinja2")
+    run_id = "manual__2026-12-07T10:00:00.123+00:00"
+    renderizada = jinja2.Template(etapas.pasta_jinja("lexai_motor")).render(run_id=run_id)
+    assert renderizada == etapas.pasta_execucao("lexai_motor", run_id)
+
+
+def test_promover_corpus_com_xcom_renderiza():
+    jinja2 = __import__("pytest").importorskip("jinja2")
+
+    class TI:
+        def xcom_pull(self, task_ids, key):
+            return {("regressao_ok", "versao"): "corpus@2026-12-07"}[(task_ids, key)]
+
+    cmd = jinja2.Template(etapas.PROMOVER_CORPUS(etapas.XCOM_VERSAO_CORPUS, "Curadoria (Airflow)")).render(ti=TI())
+    assert "promover 'corpus@2026-12-07' --aprovado-por 'Curadoria (Airflow)'" in cmd

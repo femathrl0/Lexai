@@ -70,8 +70,18 @@ def pasta_execucao(dag_id: str, run_id: str) -> str:
     return f"{RAIZ}/dados/output/airflow/{dag_id}/{re.sub(r'[^A-Za-z0-9_.-]', '_', run_id)}"
 
 
+def pasta_jinja(dag_id: str) -> str:
+    """A mesma pasta de `pasta_execucao`, como template do Airflow (o run_id só existe na execução). Os run_id do
+    Airflow 3 só trazem letras, dígitos, `_ - .` e os `:` `+` da data, que viram `_`."""
+    return f'{RAIZ}/dados/output/airflow/{dag_id}/{{{{ run_id | replace(":", "_") | replace("+", "_") }}}}'
+
+
 def _q(valor: str) -> str:
     return shlex.quote(valor)
+
+
+# Jinja com aspas duplas: os comandos põem os valores entre aspas simples (shlex.quote), que escaparia as simples.
+XCOM_VERSAO_CORPUS = '{{ ti.xcom_pull(task_ids="regressao_ok", key="versao") }}'
 
 
 def INGERIR_CORPUS(saida: str) -> str:  # noqa: N802 - comando, como as constantes acima
