@@ -74,6 +74,7 @@ revisor só (`docs/legado/estado_integracao.md`).
 | Alucinação | Regra ou número tirado da memória do modelo | Prompt que restringe às fontes e verificação posterior | O prompt reduz, não impede; a checagem automática deixa passar contradições sutis ([verificador_nli.md](verificador_nli.md)) |
 | Recusa | Sozinha, não recusa o que deveria | A recusa é feita antes, por regras, na Triagem | A LLM não serve de barreira |
 | Indisponibilidade | API gratuita limita chamadas | O desenho deixa a avaliação pesada no M4, com cache por hash (`docs/superpowers/specs/2026-12-03-mlops-design.md`) | A resposta ao usuário depende do provedor |
+| Norma desatualizada | A LLM completa com a regra que conhece, anterior à Reforma de 2017 ou à EC 141/2026 | Os motores restringem a resposta às fontes; o motor A marca súmulas afetadas por lei posterior | O que a LLM traz de memória não tem data; só a verificação contra as fontes barra |
 
 ## Versão e registro
 
@@ -82,4 +83,5 @@ revisor só (`docs/legado/estado_integracao.md`).
 - **Run do MLflow / estágio:** em uso por configuração (`LLM_MODELO`, `worker/evidencia/agentes/llm.py`); não está em
   `worker/modelos/em_uso.yml`.
 - **Resultado do portão entre motores:** **pendente** (Felipe preenche após 08/12).
-- **Aprovação da Curadoria:** pendente.
+- **Aprovação da Curadoria:** uso pretendido, fora do escopo e riscos aprovados por Laisa em 04/12/2026, com os acréscimos de
+  norma desatualizada ([#95](https://github.com/femathrl0/Lexai/issues/95)).
