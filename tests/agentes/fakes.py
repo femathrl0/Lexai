@@ -75,3 +75,8 @@ def sistema(explicacoes, buscador=None, verificador=None, eventos=None, **kw):
                        AgenteValidacao(verificador or VerificadorFalso()),
                        publicar=(eventos.append if eventos is not None else None))
     return orq, llm, busca
+
+
+# Explicação padrão dos dublês do avaliador (avaliacao/dubles.py): duas frases, cada uma com o seu trecho.
+BOA_DEMO = [dict(texto="O empregador paga as verbas rescisórias em até dez dias após o fim do contrato.", trecho="T1"),
+            dict(texto="O aviso prévio tem antecedência mínima de trinta dias.", trecho="T2")]

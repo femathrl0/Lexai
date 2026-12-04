@@ -27,7 +27,9 @@ def test_falha_no_rastro_nao_derruba_a_resposta(orq_fake, monkeypatch):
     def quebra(*a, **kw):
         raise RuntimeError("rastro quebrou")
 
-    monkeypatch.setattr(pipelines, "etapas_motor_b", quebra)
+    from worker.motores import MotorAgentes
+
+    monkeypatch.setattr(MotorAgentes, "etapas", quebra)
     responder_pergunta("t2", "u1", "Quanto tempo de intervalo?", None, redis=fakeredis.FakeRedis(), orquestrador=orq_fake)
 
 
@@ -36,3 +38,21 @@ def test_registrar_rastro_engole_erro(monkeypatch):
 
     monkeypatch.setattr(rastro, "enviar_mlflow", lambda *a, **kw: 1 / 0)
     pipelines.registrar_rastro("t3", [], "agentes", "b1")  # não levanta
+
+
+@pytest.mark.parametrize("nome", ["agentes", "v36"])
+def test_responder_pergunta_despacha_pelo_motor(nome, motores_falsos):
+    r = fakeredis.FakeRedis()
+    responder_pergunta("t9", "u1", "Quanto tempo de intervalo para 8 horas?", None, redis=r, motor=motores_falsos[nome])
+    linhas = [linha for linha in monitoramento.ler() if linha["modelo"] == "resposta"]
+    assert len(linhas) == 1 and linhas[0]["motor"] == nome
+
+
+def test_motor_do_worker_vem_da_resolucao(monkeypatch, motores_falsos):
+    from worker.motores import MotorEscolhido
+
+    monkeypatch.setattr(pipelines, "_MOTORES", {})
+    monkeypatch.setattr(pipelines, "resolver_motor", lambda: MotorEscolhido("v36", "7", "mlflow"))
+    monkeypatch.setattr(pipelines, "montar_motor", lambda escolha: motores_falsos[escolha.nome])
+    assert pipelines._motor() is motores_falsos["v36"]
+    assert pipelines._motor() is motores_falsos["v36"]  # cache por (nome, versão)

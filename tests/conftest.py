@@ -41,3 +41,11 @@ def mlflow_local(tmp_path, monkeypatch):
 def _sem_rastro_real(monkeypatch):
     """Os testes nunca mandam traces para um MLflow de verdade (worker/modelos/rastro.py); quem testa o rastro religa."""
     monkeypatch.setenv("LEXAI_RASTRO", "0")
+
+
+@pytest.fixture
+def motores_falsos():
+    """Os dois motores com componentes falsos (sem LLM, banco nem modelos): avaliacao/dubles.py."""
+    from avaliacao.dubles import motores_falsos as fabricar
+
+    return fabricar()
