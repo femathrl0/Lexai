@@ -10,6 +10,7 @@ from comum.log import registrador
 from contratos import Aviso, Concluido, Erro, Status, Versoes
 
 from .filas import PERGUNTAS
+from .modelos.rastro import Etapa, etapas_motor_b
 from .publicacao import publicar
 
 log = registrador("worker.pipelines")
@@ -182,6 +183,25 @@ def responder_pergunta(tarefa_id: str, usuario_id: str, pergunta: str, documento
     from .modelos.registro import em_uso
 
     registrar_validacao(tarefa_id, estado, em_uso()["verificador_nli"].rotulo)
+    try:  # depois da resposta publicada: o rastro nunca atrasa nem derruba a pessoa
+        versao = estado.resposta.versoes.prompt if estado.resposta else None
+        registrar_rastro(tarefa_id, etapas_motor_b(estado.para_registro()), "agentes", f"agentes@{versao or '-'}")
+    except Exception:  # noqa: BLE001
+        log.warning("rastro da resposta não gerado", extra={"tarefa": tarefa_id})
+
+
+def registrar_rastro(tarefa_id: str, etapas: list[Etapa], motor: str, versao: str) -> None:
+    """Trace no MLflow + resumo numérico no JSONL de monitoramento. Nunca levanta."""
+    from .modelos import monitoramento, rastro
+
+    try:
+        rastro.enviar_mlflow(etapas, motor=motor, versao=versao, tarefa_id=tarefa_id)
+    except Exception:  # noqa: BLE001
+        log.warning("trace não enviado", extra={"tarefa": tarefa_id})
+    try:
+        monitoramento.registrar_resposta(tarefa_id, rastro.resumo_resposta(etapas, motor=motor, versao=versao))
+    except Exception:  # noqa: BLE001
+        log.warning("resumo da resposta não registrado", extra={"tarefa": tarefa_id})
 
 
 def ingerir_lote(tarefa_id: str, lote: str = "recorte-demo", redis: Redis | None = None, ingerir=None) -> None:

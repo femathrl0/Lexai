@@ -11,7 +11,10 @@ sem precisar reconhecer o CPF.
 """
 from __future__ import annotations
 
+import logging
+import os
 import re
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from statistics import mean
@@ -20,6 +23,7 @@ from typing import Any
 from worker.modelos.monitoramento import CAMPOS_PROIBIDOS
 
 Valor = int | float | bool | str
+log = logging.getLogger("worker.rastro")
 IDENTIFICADOR = re.compile(r"^[\w.:@/,+-]{0,80}$")
 
 
@@ -161,3 +165,54 @@ def resumo_resposta(etapas: list[Etapa], *, motor: str, versao: str) -> dict[str
                 devolucoes=sum(bool(v.get("devolucao")) for v in validacoes),
                 nli_media=float(nli) if isinstance(nli, int | float) else None,
                 sem_fonte=bool(sem_fonte and acao == "responder"))
+
+
+# --- envio ao MLflow Tracing ---
+
+EXPERIMENTO = "lexai-respostas"  # os traces das respostas, separados das avaliações
+_TIPO_SPAN = {"pesquisa": "RETRIEVER", "escolha": "LLM", "redacao": "LLM", "revisao": "LLM", "fallback": "LLM",
+              "ferramenta": "TOOL", "servico": "CHAIN"}
+
+
+def _tipo_span(nome: str) -> str:
+    return _TIPO_SPAN.get(nome, "AGENT")
+
+
+def enviar_mlflow(etapas: list[Etapa], *, motor: str, versao: str, tarefa_id: str, mlflow=None) -> str | None:
+    """Grava o trace da resposta: um span raiz `resposta` e um filho por etapa, em cascata. Devolve o trace_id.
+
+    Nunca levanta: sem MLflow (URI ausente, servidor fora do ar em 3 s, erro do store) devolve None e a resposta
+    segue. A exportação do MLflow 3 é assíncrona, então isto não espera o trace chegar ao servidor.
+    Desligado com `LEXAI_RASTRO=0`.
+    """
+    if os.getenv("LEXAI_RASTRO") == "0":
+        return None
+    try:
+        if mlflow is None:
+            from worker.modelos.registro import _cliente_mlflow
+
+            if _cliente_mlflow(os.getenv("MLFLOW_TRACKING_URI")) is None:
+                return None
+            import mlflow  # noqa: PLC0415 - só o worker com MLflow configurado chega aqui
+
+        from worker.modelos.monitoramento import tarefa_hash
+
+        resumo = _limpo(resumo_resposta(etapas, motor=motor, versao=versao))
+        duracoes = [int((e.ms or 0) * 1e6) for e in etapas]
+        # O rastro é gravado depois da resposta: os inícios são reconstruídos a partir de agora menos o total.
+        inicio = time.time_ns() - sum(duracoes)
+        experimento = mlflow.set_experiment(os.getenv("LEXAI_RASTRO_EXPERIMENTO", EXPERIMENTO))
+        raiz = mlflow.start_span_no_context(name="resposta", span_type="CHAIN", start_time_ns=inicio,
+                                            experiment_id=experimento.experiment_id,
+                                            attributes={**resumo, "tarefa": tarefa_hash(tarefa_id)})
+        t = inicio
+        for etapa, dur in zip(etapas, duracoes, strict=True):
+            filho = mlflow.start_span_no_context(name=etapa.nome, span_type=_tipo_span(etapa.nome), parent_span=raiz,
+                                                 attributes=dict(etapa.atributos), start_time_ns=t)
+            t += dur
+            filho.end(end_time_ns=t)
+        raiz.end(end_time_ns=t)
+        return raiz.trace_id
+    except Exception:  # noqa: BLE001 - observabilidade nunca derruba a resposta
+        log.warning("rastro não enviado ao MLflow", exc_info=True)
+        return None

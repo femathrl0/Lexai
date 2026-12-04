@@ -35,3 +35,9 @@ def mlflow_local(tmp_path, monkeypatch):
     yield mlflow
     mlflow.set_tracking_uri(None)
     mlflow.set_registry_uri(None)
+
+
+@pytest.fixture(autouse=True)
+def _sem_rastro_real(monkeypatch):
+    """Os testes nunca mandam traces para um MLflow de verdade (worker/modelos/rastro.py); quem testa o rastro religa."""
+    monkeypatch.setenv("LEXAI_RASTRO", "0")
