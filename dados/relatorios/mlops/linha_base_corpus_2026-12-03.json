@@ -1,0 +1,12 @@
+{
+  "versao": "2026-12-03-8611f237dd25",
+  "recall_candidata": 0.727,
+  "recall_em_uso": null,
+  "aprovada": true,
+  "por_tipo": {
+    "lei": 2109,
+    "sumula": 349,
+    "oj": 0,
+    "ementa": 203
+  }
+}
