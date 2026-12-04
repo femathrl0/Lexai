@@ -7,9 +7,13 @@ Ciclo de uma atualização jurídica (manual, "Atualização jurídica"):
 
 A carga roda pela fila `ingestao_juridica` (`worker.pipelines.ingerir_lote`) ou pela linha de comando:
 
-    uv run --group worker python -m worker.ingestao.corpus_juridico ingerir [--lote recorte-demo]
+    uv run --group worker python -m worker.ingestao.corpus_juridico ingerir [--lote recorte-demo] [--saida x.json]
+    uv run --group worker python -m worker.ingestao.corpus_juridico regressao <versao> [--saida x.json]
     uv run --group worker python -m worker.ingestao.corpus_juridico estado
     uv run --group worker python -m worker.ingestao.corpus_juridico promover <versao> --aprovado-por "<nome>"
+
+`--saida` grava `{"versao", "recall_candidata", "recall_em_uso", "aprovada", "por_tipo"}` (o DAG `lexai_corpus` lê).
+`promover` registra uma execução no MLflow (experimento `lexai-corpus`); se o MLflow cair, a promoção vale mesmo assim.
 
 Os embeddings reaproveitam o cache do buscador local (`dados/output/cache_buscador_local/<versao>.npy`); sem cache,
 são gerados com o BGE-M3 (uma vez). A promoção nunca é automática: o Airflow e a fila param na candidata.
@@ -239,18 +243,50 @@ def resumo(r: Regressao) -> str:
             + (f"; perdeu: {', '.join(r.falhas)}" if r.falhas else ""))
 
 
-def main() -> None:
+def _gravar(r: Regressao, saida: Path | None) -> None:
+    if saida is None:
+        return
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    saida.write_text(json.dumps(dict(versao=r.versao, recall_candidata=r.recall_candidata, recall_em_uso=r.recall_em_uso,
+                                     aprovada=r.aprovada, por_tipo=r.por_tipo), ensure_ascii=False, indent=2),
+                     encoding="utf-8")
+
+
+def _registrar_promocao(versao: str, aprovado_por: str) -> None:
+    try:
+        from treino.comum import registrar_execucao, tags_padrao
+
+        registrar_execucao(experimento="lexai-corpus", nome=f"promover-{versao}",
+                           parametros=dict(versao=versao, aprovado_por=aprovado_por), metricas={},
+                           tags=tags_padrao(corpus="promocao"))
+    except Exception:  # noqa: BLE001 - a promoção já valeu no banco; o registro é só rastreabilidade
+        log.warning("promoção do corpus não registrada no MLflow", exc_info=True)
+
+
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("ingerir")
     i.add_argument("--lote", default="recorte-demo", choices=LOTES)
+    i.add_argument("--saida", type=Path)
+    rg = sub.add_parser("regressao")
+    rg.add_argument("versao")
+    rg.add_argument("--saida", type=Path)
     sub.add_parser("estado")
     p = sub.add_parser("promover")
     p.add_argument("versao")
     p.add_argument("--aprovado-por", required=True)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+    dispositivo = os.getenv("DISPOSITIVO") or None
     if a.cmd == "ingerir":
-        print(resumo(ingerir(a.lote, device=os.getenv("DISPOSITIVO") or None)))
+        r = ingerir(a.lote, device=dispositivo)
+        _gravar(r, a.saida)
+        print(resumo(r))
+    elif a.cmd == "regressao":
+        with conectar() as c:
+            r = regressao(c, a.versao, device=dispositivo)
+        _gravar(r, a.saida)
+        print(resumo(r))
     elif a.cmd == "estado":
         with conectar() as c:
             for linha in estado(c) or [("—", "tabela vazia", "", 0)]:
@@ -258,6 +294,7 @@ def main() -> None:
     else:
         with conectar() as c:
             promover(c, a.versao, a.aprovado_por)
+        _registrar_promocao(a.versao, a.aprovado_por)
         print(f"{a.versao} em uso (aprovado por {a.aprovado_por})")
 
 

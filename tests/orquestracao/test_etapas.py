@@ -43,3 +43,45 @@ def test_toda_dag_tem_id_unico_e_nao_faz_catchup():
                 assert kw["catchup"].value is False, arq.name
                 assert "schedule" in kw and "start_date" in kw, arq.name
     assert len(ids) == len(set(ids)) == 3
+
+
+def test_avaliar_monta_o_comando_com_cache():
+    cmd = etapas.avaliar("v36", "demo", "/p")
+    assert cmd.startswith(f"cd {etapas.RAIZ} && {etapas.BIN}/python -m avaliacao.rodar_avaliacao")
+    assert "--motor v36 --conjunto demo --saida /p/v36-demo.json" in cmd and "--cache " in cmd
+
+
+def test_pasta_execucao_isola_cada_run():
+    a = etapas.pasta_execucao("lexai_motor", "manual__2026-12-07T10:00:00+00:00")
+    assert a.startswith(f"{etapas.RAIZ}/dados/output/airflow/lexai_motor/") and ":" not in a and "+" not in a
+    assert a != etapas.pasta_execucao("lexai_motor", "manual__2026-12-07T11:00:00+00:00")
+
+
+def test_portao_le_os_quatro_resultados():
+    cmd = etapas.PORTAO_MOTORES("/p")
+    for m in ("agentes", "v36"):
+        for c in ("regressao", "demo"):
+            assert f"--resultado {m}=/p/{m}-{c}.json" in cmd
+    assert "--saida /p/decisao.json" in cmd
+
+
+def test_todo_comando_novo_roda_modulo_que_existe_no_projeto():
+    cmds = [etapas.INGERIR_CORPUS("/p/ingestao.json"), etapas.PROMOVER_CORPUS("{{ ti.xcom_pull() }}", "Laysa"),
+            etapas.avaliar("agentes", "regressao", "/p"), etapas.PORTAO_MOTORES("/p"), etapas.REGISTRAR_MOTOR("/p"),
+            etapas.PROMOVER_MOTOR("/p", "Felipe"), etapas.SMOKE, etapas.ROLLBACK_MOTOR("smoke falhou")]
+    for cmd in cmds:
+        assert f"cd {etapas.RAIZ} && " in cmd
+        for modulo in [p.split()[0] for p in cmd.split(f"{etapas.BIN}/python -m ")[1:]]:
+            assert importlib.util.find_spec(modulo) is not None, modulo
+
+
+def test_valores_livres_vao_entre_aspas():
+    assert "--motivo 'smoke; rm -rf /'" in etapas.ROLLBACK_MOTOR("smoke; rm -rf /")
+    assert "--por 'Felipe Matheus'" in etapas.PROMOVER_MOTOR("/p", "Felipe Matheus")
+
+
+def test_env_das_tarefas_vem_de_connections_e_variables():
+    assert etapas.ENV_TAREFAS["MLFLOW_TRACKING_URI"] == "{{ conn.lexai_mlflow.host }}"
+    assert etapas.ENV_TAREFAS["LEXAI_SMOKE_SENHA"] == "{{ var.value.lexai_smoke_senha }}"
+    assert all(v.startswith("{{") for v in etapas.ENV_TAREFAS.values())
+    assert etapas.ASSET_CORPUS == "lexai://corpus_juridico/em_uso" and etapas.ASSET_PROMPTS == "lexai://prompts"

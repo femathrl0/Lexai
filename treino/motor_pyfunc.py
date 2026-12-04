@@ -7,11 +7,20 @@ essa identificação, para que uma chamada ao modelo (ou o `mlflow models serve`
 
     from treino.motor_pyfunc import ConfigMotor, registrar_motor
     versao = registrar_motor(ConfigMotor(motor="v36", ...))   # alias candidato, tag estagio=candidato
+
+    uv run python -m treino.motor_pyfunc --decisao decisao.json --saida motor_registrado.json   # DAG lexai_motor
+
+A CLI registra o vencedor do portão (`avaliacao/portao_motores.py`); no desvio, não registra nada e sai com 1.
 """
 from __future__ import annotations
 
+import argparse
 import json
+import os
+import sys
 import tempfile
+from collections.abc import Mapping
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -68,3 +77,38 @@ def registrar_motor(config: ConfigMotor, mlflow=None) -> str:
         cliente.set_model_version_tag(MODELO, versao, k, v)
     cliente.set_registered_model_alias(MODELO, "candidato", versao)
     return versao
+
+
+def config_da_decisao(decisao: dict, env: Mapping[str, str] = os.environ) -> ConfigMotor:
+    """A configuração do vencedor do portão: prompts, LLM e limiares em vigor agora, e a execução do portão."""
+    from avaliacao.rodar_avaliacao import prompt_sha256
+    from worker.modelos.registro import FIXADOS
+
+    motor = decisao["vencedor"]
+    api = env.get("LLM_BACKEND") == "api"
+    nli = (FIXADOS.get("verificador_nli") or {}).get("limiares") or {}
+    return ConfigMotor(
+        motor=motor, versao=f"{motor}@{date.today():%Y-%m-%d}", llm_backend="api" if api else "ollama",
+        llm_modelo=(env.get("LLM_API_MODELO") if api else env.get("LLM_MODELO")) or "qwen3:8b",
+        prompts={"prompt": prompt_sha256(motor)},
+        corpus_versao=env.get("LEXAI_CORPUS_VERSAO") or "desconhecida",
+        limiares={k: float(v) for k, v in nli.items() if isinstance(v, int | float)},
+        avaliacao_run_id=decisao["run_id"])
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--decisao", type=Path, required=True)
+    ap.add_argument("--saida", type=Path, required=True)
+    a = ap.parse_args(argv)
+    decisao = json.loads(a.decisao.read_text(encoding="utf-8"))
+    if decisao.get("desvio"):
+        print(f"desvio no portão ({decisao.get('motivo')}): nenhum candidato registrado")
+        sys.exit(1)
+    versao = registrar_motor(config_da_decisao(decisao))
+    a.saida.write_text(json.dumps({"versao": versao, "motor": decisao["vencedor"]}), encoding="utf-8")
+    print(versao)
+
+
+if __name__ == "__main__":
+    main()

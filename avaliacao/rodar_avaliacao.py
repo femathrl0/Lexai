@@ -91,8 +91,9 @@ def rodar(motor, casos: list[Caso], cache: Path | None = None, verificador=None,
     return respostas
 
 
-def _prompt_sha256(motor) -> str:
-    if motor.nome == "agentes":
+def prompt_sha256(motor: str) -> str:
+    """12 primeiros hex do prompt do motor: o do Analista (agentes) ou o da versão congelada do v3.6."""
+    if motor == "agentes":
         from worker.evidencia.agentes.analise import PROMPT_SHA256
 
         return PROMPT_SHA256[:12]
@@ -114,7 +115,7 @@ def rodar_e_registrar(motor, casos: list[Caso], saida: Path, conjunto: str = "-"
     parametros = dict(motor=motor.nome, versao_motor=motor.versao, conjunto=conjunto,
                       conjunto_sha256=sha256_conjunto(casos), modelo_llm=os.getenv("LLM_API_MODELO") if
                       os.getenv("LLM_BACKEND") == "api" else os.getenv("LLM_MODELO", "qwen3:8b"),
-                      llm_backend=os.getenv("LLM_BACKEND", "ollama"), prompt_sha256=_prompt_sha256(motor),
+                      llm_backend=os.getenv("LLM_BACKEND", "ollama"), prompt_sha256=prompt_sha256(motor.nome),
                       so_gravadas=so_gravadas)
     run_id = registrar_execucao(experimento=EXPERIMENTO, nome=f"{motor.nome}-{conjunto}-{datetime.now():%Y%m%d-%H%M}",
                                 parametros=parametros, metricas=agregado,
