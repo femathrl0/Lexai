@@ -20,3 +20,18 @@ def _sem_banco(monkeypatch):
 
     monkeypatch.setenv("LEXAI_SEM_BANCO", "1")
     monkeypatch.setattr(publicacao, "_PADRAO", None)
+
+
+@pytest.fixture
+def mlflow_local(tmp_path, monkeypatch):
+    """MLflow num SQLite temporário, sem servidor. Devolve o módulo `mlflow`."""
+    mlflow = pytest.importorskip("mlflow")
+    uri = f"sqlite:///{tmp_path}/mlflow.db"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.setenv("MLFLOW_REGISTRY_URI", uri)
+    monkeypatch.setenv("MLFLOW_DISABLE_AGENT_HINT", "1")
+    mlflow.set_tracking_uri(uri)
+    mlflow.set_registry_uri(uri)
+    yield mlflow
+    mlflow.set_tracking_uri(None)
+    mlflow.set_registry_uri(None)

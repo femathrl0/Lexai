@@ -24,3 +24,18 @@ A UI fica em `http://127.0.0.1:18080`, só local ou por túnel SSH. Usa o Postgr
 **Testado no M4 (03/12/2026).** `make airflow` gera a imagem localmente (arm64; a do GHCR é amd64) em cerca de 5 min. As 3 DAGs carregam sem erro de importação. `lexai_manutencao` rodou com sucesso em 2,5 s. `lexai_monitoramento` leu o log de previsões do worker local (`dados/output/previsoes`, ligado ao contêiner pelo `make airflow`) e terminou com sucesso; com menos de 20 documentos no período, não roda o teste de deriva nem gera lote, como previsto. `lexai_treino_avaliacao` roda o `dvc repro` inteiro na CPU do contêiner e fica para uma janela longa do M4. Desligar depois de usar (`docker compose … stop airflow`): o contêiner pode usar até 6 GB, e não deve rodar junto com a demo.
 
 **Limites conhecidos.** O treino roda na CPU do servidor: o BERTimbau + LoRA e o benchmark de NLI continuam no M4 (`make lora-tipo`, `make benchmark-nli DEVICE=mps`). Os relatórios que a DAG gera ficam no contêiner e no MLflow; levar um resultado ao Git continua sendo por PR.
+
+## Aprovação humana
+
+Conferido em 04/12/2026 no M4: a imagem `apache/airflow:3.1.3-python3.12` traz os operadores de human-in-the-loop
+(`apache-airflow-providers-standard` 1.9.1).
+
+```
+docker run --rm apache/airflow:3.1.3-python3.12 python -c \
+  "from airflow.providers.standard.operators.hitl import ApprovalOperator, HITLOperator; print('ok')"
+ok
+```
+
+Por isso os DAGs `lexai_corpus` e `lexai_motor` usam o `ApprovalOperator` nativo: a tarefa fica parada até o
+Felipe aprovar ou rejeitar na tela do Airflow, e a decisão fica no histórico da execução. O sensor que espera uma
+Variable (`aprovacao_<run_id>`) fica só como reserva, se uma versão futura da imagem perder esses operadores.

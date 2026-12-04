@@ -101,6 +101,7 @@ dev = [
     "fakeredis>=2.23",
     "httpx>=0.27",
     "PyYAML>=6.0",
+    "mlflow-skinny>=3.18,<4",  # registro e tracing em SQLite nos testes (tests/modelos/test_bancada_mlflow.py)
 ]
 
 [tool.uv]
@@ -115,6 +116,7 @@ testpaths = ["tests"]
 markers = [
     "integracao: precisa de Postgres, Redis, Ollama ou modelos baixados (não roda no CI padrão)",
     "legado: testes migrados do lex_clt.ai que dependem do grupo 'legado'",
+    "mlflow: usam o MLflow num SQLite temporário (fixture mlflow_local)",
 ]
 
 [tool.coverage.run]
