@@ -8,7 +8,8 @@ reprovar dispara o rollback (Tarefa 22).
         --pergunta-demo q_test_01
 
 O motivo devolvido vai para log e para o Airflow: só contagens e o motor, nunca texto da pergunta ou da resposta.
-As credenciais vêm do ambiente (argumentos aparecem no `ps`).
+As credenciais vêm do ambiente (argumentos aparecem no `ps`). Prazo padrão de 360 s: no M4, a 1ª pergunta depois de
+reiniciar o worker (o caso de toda promoção) levou 170 s; com o modelo carregado, 95 s (medido em 04/12).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ def _eventos(resposta: httpx.Response, prazo: float):
             yield json.loads(linha[5:].strip())
 
 
-def smoke(api: str, usuario: str, senha: str, pergunta: str, timeout: float = 240,
+def smoke(api: str, usuario: str, senha: str, pergunta: str, timeout: float = 360,
           cliente: httpx.Client | None = None) -> tuple[bool, str]:
     api = api.rstrip("/")
     c = cliente or httpx.Client(timeout=httpx.Timeout(30, read=timeout))
@@ -71,7 +72,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--api", required=True)
     ap.add_argument("--pergunta-demo", default="q_test_01")
-    ap.add_argument("--timeout", type=float, default=240)
+    ap.add_argument("--timeout", type=float, default=360)
     a = ap.parse_args(argv)
     usuario, senha = os.getenv("LEXAI_SMOKE_USUARIO"), os.getenv("LEXAI_SMOKE_SENHA")
     if not (usuario and senha):
