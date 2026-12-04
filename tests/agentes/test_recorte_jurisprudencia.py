@@ -6,7 +6,12 @@ import pytest
 
 from worker.evidencia import guardas
 from worker.ingestao.jurisprudencia.recorte_demo import (
-    LEI_POSTERIOR, SITUACAO, SITUACOES_FORA, aplicar_situacao, extrair_ementa, motivo_descarte,
+    LEI_POSTERIOR,
+    SITUACAO,
+    SITUACOES_FORA,
+    aplicar_situacao,
+    extrair_ementa,
+    motivo_descarte,
 )
 
 RECORTE = Path(__file__).resolve().parents[2] / "corpus" / "jurisprudencia" / "recorte_demo.jsonl"
