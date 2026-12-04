@@ -108,3 +108,7 @@ def test_promover_corpus_com_xcom_renderiza():
 def test_rollback_do_dag_so_desfaz_a_versao_desta_execucao():
     cmd = etapas.ROLLBACK_MOTOR("smoke falhou", "/p")
     assert "/p/motor_registrado.json" in cmd and "--se-em-uso" in cmd and "--rollback" in cmd
+
+
+def test_idade_modelos_aceita_o_codigo_2_de_alerta():
+    assert "-m treino.idade_modelos" in etapas.IDADE_MODELOS and "[ $codigo -eq 2 ]" in etapas.IDADE_MODELOS

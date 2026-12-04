@@ -42,6 +42,7 @@ def repro(estagio: str) -> str:
 BAIXAR_LOTE = comando("treino.classificador_tipo", "baixar")
 DERIVA = comando("treino.deriva", "relatorio") + "; codigo=$?; [ $codigo -eq 0 ] || [ $codigo -eq 2 ]"  # 2 = alerta
 APRENDIZADO_ATIVO = comando("treino.aprendizado_ativo")
+IDADE_MODELOS = comando("treino.idade_modelos") + "; codigo=$?; [ $codigo -eq 0 ] || [ $codigo -eq 2 ]"  # 2 = alerta
 LIMPAR_ARMAZENAMENTO = comando("worker.manutencao")
 RELATORIO_DERIVA = f"{RAIZ}/dados/output/monitoramento/deriva.json"
 

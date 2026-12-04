@@ -1,4 +1,5 @@
 """Monitoramento diário: deriva (Evidently) sobre o log de previsões do worker; com alerta, gera o lote de anotação.
+Em paralelo, a idade dos modelos em uso (treino/idade_modelos.py, alerta acima de 90 dias).
 
 O log de previsões chega pelo volume compartilhado com o worker (`dados/output/previsoes`). Sem alerta, a DAG termina
 depois do relatório; com alerta (metade das colunas com deriva ou abstenção +10 pontos), roda o aprendizado ativo.
@@ -12,7 +13,7 @@ from pathlib import Path
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, task
 
-from orquestracao.etapas import APRENDIZADO_ATIVO, DERIVA, RELATORIO_DERIVA
+from orquestracao.etapas import APRENDIZADO_ATIVO, DERIVA, IDADE_MODELOS, RELATORIO_DERIVA
 
 with DAG(
     dag_id="lexai_monitoramento",
@@ -37,3 +38,5 @@ with DAG(
 
     lote = BashOperator(task_id="lote_aprendizado_ativo", bash_command=APRENDIZADO_ATIVO)
     deriva >> houve_alerta() >> lote
+    # em paralelo: idade dos modelos em uso (ML Test Score Mo4); alerta = código 2, aceito como sucesso
+    BashOperator(task_id="idade_modelos", bash_command=IDADE_MODELOS)
