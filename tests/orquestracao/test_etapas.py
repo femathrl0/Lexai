@@ -68,7 +68,7 @@ def test_portao_le_os_quatro_resultados():
 def test_todo_comando_novo_roda_modulo_que_existe_no_projeto():
     cmds = [etapas.INGERIR_CORPUS("/p/ingestao.json"), etapas.PROMOVER_CORPUS("{{ ti.xcom_pull() }}", "Laysa"),
             etapas.avaliar("agentes", "regressao", "/p"), etapas.PORTAO_MOTORES("/p"), etapas.REGISTRAR_MOTOR("/p"),
-            etapas.PROMOVER_MOTOR("/p", "Felipe"), etapas.SMOKE, etapas.ROLLBACK_MOTOR("smoke falhou")]
+            etapas.PROMOVER_MOTOR("/p", "Felipe"), etapas.SMOKE, etapas.ROLLBACK_MOTOR("smoke falhou", "/p")]
     for cmd in cmds:
         assert f"cd {etapas.RAIZ} && " in cmd
         for modulo in [p.split()[0] for p in cmd.split(f"{etapas.BIN}/python -m ")[1:]]:
@@ -76,7 +76,7 @@ def test_todo_comando_novo_roda_modulo_que_existe_no_projeto():
 
 
 def test_valores_livres_vao_entre_aspas():
-    assert "--motivo 'smoke; rm -rf /'" in etapas.ROLLBACK_MOTOR("smoke; rm -rf /")
+    assert "--motivo 'smoke; rm -rf /'" in etapas.ROLLBACK_MOTOR("smoke; rm -rf /", "/p")
     assert "--por 'Felipe Matheus'" in etapas.PROMOVER_MOTOR("/p", "Felipe Matheus")
 
 
@@ -103,3 +103,8 @@ def test_promover_corpus_com_xcom_renderiza():
 
     cmd = jinja2.Template(etapas.PROMOVER_CORPUS(etapas.XCOM_VERSAO_CORPUS, "Curadoria (Airflow)")).render(ti=TI())
     assert "promover 'corpus@2026-12-07' --aprovado-por 'Curadoria (Airflow)'" in cmd
+
+
+def test_rollback_do_dag_so_desfaz_a_versao_desta_execucao():
+    cmd = etapas.ROLLBACK_MOTOR("smoke falhou", "/p")
+    assert "/p/motor_registrado.json" in cmd and "--se-em-uso" in cmd and "--rollback" in cmd

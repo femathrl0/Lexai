@@ -123,5 +123,12 @@ def PROMOVER_MOTOR(pasta: str, por: str) -> str:  # noqa: N802
 SMOKE = comando("treino.smoke", "--api", '"$LEXAI_SMOKE_API"', "--pergunta-demo", "q_test_01")
 
 
-def ROLLBACK_MOTOR(motivo: str) -> str:  # noqa: N802
-    return comando("treino.promover", "lexai-motor", "--rollback", "--por", "airflow", "--motivo", _q(motivo))
+def ROLLBACK_MOTOR(motivo: str, pasta: str) -> str:  # noqa: N802
+    """Desfaz só a versão que esta execução promoveu: o trigger_rule one_failed também dispara com upstream_failed
+    (uma avaliação que falha), e aí não há nada desta execução em uso para desfazer."""
+    registrado = f"{pasta}/motor_registrado.json"
+    versao = f"$({BIN}/python -c \"import json; print(json.load(open('{registrado}'))['versao'])\")"
+    return (f"if [ -f {registrado} ]; then V={versao} && "
+            + comando("treino.promover", "lexai-motor", "--rollback", "--por", "airflow", "--motivo", _q(motivo),
+                      "--se-em-uso", "$V")
+            + "; else echo 'nenhum candidato registrado nesta execução: nada a desfazer'; fi")

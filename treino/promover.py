@@ -12,7 +12,8 @@ Regras:
 - `aprovado → em-uso`: exige a versão já `aprovado` **e** o registro da aprovação da Curadoria (`--curadoria`).
   A versão que estava em uso ganha o alias `anterior` (para o rollback) e a tag `estagio=historico`.
 - `--rollback`: devolve o alias `em-uso` para a versão `anterior`. Sem `anterior`, remove o `em-uso`: o worker volta
-  ao fixado em `worker/modelos/em_uso.yml` (o botão de emergência sempre funciona).
+  ao fixado em `worker/modelos/em_uso.yml` (o botão de emergência sempre funciona). Nos dois casos, a entrada do
+  fixado volta a ser a de antes da promoção (tag `fixado_anterior`). `--se-em-uso V`: só desfaz se o em-uso for V.
 
 Toda mudança vira uma linha em `docs/changelog_modelos.md` (manual: changelog para toda versão promovida). Ao entrar
 `em-uso`, a CLI reescreve a entrada do modelo em `worker/modelos/em_uso.yml` (fixado para quando o MLflow não está no
@@ -103,26 +104,41 @@ def _bloco_yaml(nome: str, entrada: dict[str, Any], antes: dict[str, Any], linha
     return f"{nome}:\n{corpo}"
 
 
-def atualizar_fixados(nome: str, tags: dict[str, Any], caminho: Path = ARQUIVO_FIXADOS) -> None:
-    """Reescreve só a entrada `nome` do em_uso.yml (os comentários e as outras entradas ficam como estão)."""
+def _ler_entrada(nome: str, caminho: Path) -> dict | None:
     import yaml
 
+    if not caminho.exists():
+        return None
+    entrada = (yaml.safe_load(caminho.read_text(encoding="utf-8")) or {}).get(nome)
+    return dict(entrada) if entrada is not None else None
+
+
+def _escrever_entrada(nome: str, entrada: dict | None, caminho: Path) -> None:
+    """Substitui o bloco `nome` (ou o remove, com `entrada=None`); o resto do arquivo fica como está."""
     texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
-    antes = dict((yaml.safe_load(texto) or {}).get(nome) or {})
-    entrada = dict(antes)
-    entrada.update({k: str(tags[k]) for k in CAMPOS_FIXADOS if tags.get(k)})
-    if tags.get("limiares"):
-        entrada["limiares"] = {**(entrada.get("limiares") or {}), **json.loads(tags["limiares"])}
+    antes = _ler_entrada(nome, caminho) or {}
     linhas = texto.splitlines(keepends=True)
     inicio = next((i for i, x in enumerate(linhas) if re.match(rf"{re.escape(nome)}:\s*$", x)), None)
     if inicio is None:
+        if entrada is None:
+            return
         novo = texto + ("" if not texto or texto.endswith("\n") else "\n") + _bloco_yaml(nome, entrada, {}, [])
     else:
         fim = inicio + 1
         while fim < len(linhas) and linhas[fim][:1] in (" ", "\t"):  # o bloco: linhas indentadas sob a chave
             fim += 1
-        novo = "".join(linhas[:inicio]) + _bloco_yaml(nome, entrada, antes, linhas[inicio + 1:fim]) + "".join(linhas[fim:])
+        bloco = "" if entrada is None else _bloco_yaml(nome, entrada, antes, linhas[inicio + 1:fim])
+        novo = "".join(linhas[:inicio]) + bloco + "".join(linhas[fim:])
     caminho.write_text(novo, encoding="utf-8")
+
+
+def atualizar_fixados(nome: str, tags: dict[str, Any], caminho: Path = ARQUIVO_FIXADOS) -> None:
+    """Reescreve só a entrada `nome` do em_uso.yml (os comentários e as outras entradas ficam como estão)."""
+    entrada = dict(_ler_entrada(nome, caminho) or {})
+    entrada.update({k: str(tags[k]) for k in CAMPOS_FIXADOS if tags.get(k)})
+    if tags.get("limiares"):
+        entrada["limiares"] = {**(entrada.get("limiares") or {}), **json.loads(tags["limiares"])}
+    _escrever_entrada(nome, entrada, caminho)
 
 
 def atualizar_linha_base(nome: str, metricas: dict[str, float], caminho: Path = LINHA_BASE) -> bool:
@@ -163,6 +179,8 @@ def promover(cliente, nome: str, versao: str, para: str, por: str, curadoria: st
     if para == "em-uso":
         tags = {"versao": str(versao), **dict(mv.tags or {})}
         if fixados is not None:
+            # o rollback restaura esta entrada: sem ela, "voltar ao fixado" voltaria ao motor que falhou
+            cliente.set_model_version_tag(nome, versao, "fixado_anterior", json.dumps(_ler_entrada(nome, fixados)))
             atualizar_fixados(nome, tags, fixados)
         if arquivo_linha_base is not None and tags.get("avaliacao_run_id"):
             run = _run(cliente, tags["avaliacao_run_id"])
@@ -174,15 +192,32 @@ def promover(cliente, nome: str, versao: str, para: str, por: str, curadoria: st
     return f"{nome} v{versao}: {estagio} → {para}"
 
 
-def rollback(cliente, nome: str, por: str, motivo: str, changelog=CHANGELOG) -> str:
+def _restaurar_fixado(cliente, nome: str, versao_revertida, fixados: Path | None) -> None:
+    if fixados is None or versao_revertida is None:
+        return
+    tag = dict(versao_revertida.tags or {}).get("fixado_anterior")
+    if tag is not None:
+        _escrever_entrada(nome, json.loads(tag), fixados)
+
+
+def rollback(cliente, nome: str, por: str, motivo: str, changelog=CHANGELOG, fixados: Path | None = None,
+             se_em_uso: str | None = None) -> str:
+    """Devolve o em-uso à versão anterior (ou, sem anterior, ao fixado) e restaura o fixado de antes da promoção.
+
+    `se_em_uso`: só desfaz se o em-uso for essa versão (o DAG passa a versão que ele mesmo promoveu: uma falha antes
+    da promoção não pode reverter o motor saudável que já estava em uso)."""
     anterior = _alias(cliente, nome, "anterior")
     atual = _alias(cliente, nome, "em-uso")
+    if se_em_uso is not None and (atual is None or str(atual.version) != str(se_em_uso)):
+        em_uso = f"v{atual.version}" if atual is not None else "nenhum"
+        return f"{nome}: nada a desfazer (em-uso é {em_uso}, não v{se_em_uso})"
     quando = datetime.now().strftime("%Y-%m-%d %H:%M")
     if anterior is None:
         if atual is None:
             raise PromocaoInvalida(f"{nome} não tem versão 'em-uso' nem 'anterior': nada a desfazer")
         cliente.delete_registered_model_alias(nome, "em-uso")
         cliente.set_model_version_tag(nome, atual.version, "estagio", "historico")
+        _restaurar_fixado(cliente, nome, atual, fixados)
         registrar_changelog(f"| {quando} | {nome} | v{atual.version} | rollback (v{atual.version} → fixado) | {por} | — | "
                             f"{motivo} |", changelog)
         return f"{nome}: em-uso removido (v{atual.version}); o worker volta ao fixado em worker/modelos/em_uso.yml"
@@ -191,6 +226,7 @@ def rollback(cliente, nome: str, por: str, motivo: str, changelog=CHANGELOG) -> 
     if atual is not None:
         cliente.set_model_version_tag(nome, atual.version, "estagio", "historico")
         cliente.delete_registered_model_alias(nome, "anterior")
+        _restaurar_fixado(cliente, nome, atual, fixados)
     de = f"v{atual.version}" if atual is not None else "—"
     registrar_changelog(f"| {quando} | {nome} | v{anterior.version} | rollback ({de} → v{anterior.version}) | {por} | — | "
                         f"{motivo} |", changelog)
@@ -206,6 +242,7 @@ def main() -> None:
     ap.add_argument("--por", required=True)
     ap.add_argument("--curadoria")
     ap.add_argument("--motivo", default="")
+    ap.add_argument("--se-em-uso", help="rollback só se o em-uso for esta versão (o DAG passa a que promoveu)")
     a = ap.parse_args()
     from mlflow import MlflowClient
 
@@ -214,7 +251,7 @@ def main() -> None:
     iniciar_mlflow("promocoes")
     cliente = MlflowClient()
     if a.rollback:
-        print(rollback(cliente, a.modelo, a.por, a.motivo or "rollback"))
+        print(rollback(cliente, a.modelo, a.por, a.motivo or "rollback", fixados=ARQUIVO_FIXADOS, se_em_uso=a.se_em_uso))
     else:
         if not (a.versao and a.para):
             ap.error("informe a versão e --para, ou use --rollback")

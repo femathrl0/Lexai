@@ -149,3 +149,30 @@ def test_reescrever_com_os_mesmos_valores_nao_muda_o_arquivo(tmp_path):
     atualizar_fixados("segmentador", {"tipo": "regras", "versao": "marcadores@2026-11-27"}, caminho=fix)
     atualizar_fixados("verificador_nli", {"repo": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"}, caminho=fix)
     assert fix.read_text(encoding="utf-8") == original
+
+
+def test_rollback_restaura_o_fixado_de_antes_da_promocao(tmp_path):
+    """Achado no teste a seco: a promoção reescreve o fixado; sem restaurar, o rollback 'volta' ao motor que falhou."""
+    reg, log, fix = Registro(1), tmp_path / "c.md", tmp_path / "f.yml"
+    original = "# motor\nlexai-motor:\n  tipo: motor\n  motor: agentes\n  versao: agentes@2026-12-04\n"
+    fix.write_text(original, encoding="utf-8")
+    reg.versoes["1"].tags.update(motor="v36", versao="v36@2026-12-07")
+    reg.runs["run-m"].data.tags.update(portao="aprovado", vencedor="v36")
+    promover(reg, "lexai-motor", "1", "aprovado", "F", changelog=log)
+    promover(reg, "lexai-motor", "1", "em-uso", "F", "L", changelog=log, fixados=fix)
+    assert yaml.safe_load(fix.read_text())["lexai-motor"]["motor"] == "v36"
+    rollback(reg, "lexai-motor", "F", "smoke falhou", changelog=log, fixados=fix)
+    assert fix.read_text(encoding="utf-8") == original
+
+
+def test_rollback_condicional_so_desfaz_a_versao_desta_execucao(tmp_path):
+    """Achado no teste a seco: one_failed também dispara com upstream_failed; uma avaliação que falha não pode
+    reverter o motor saudável que já estava em uso."""
+    reg = Registro(2)
+    reg.aliases.update({"em-uso": "1"})
+    msg = rollback(reg, "lexai-motor", "F", "avaliar falhou", changelog=tmp_path / "c.md", se_em_uso="2")
+    assert reg.aliases["em-uso"] == "1" and "nada a desfazer" in msg
+    assert not (tmp_path / "c.md").exists()
+    rollback(reg, "lexai-motor", "F", "smoke falhou", changelog=tmp_path / "c.md", se_em_uso="1")
+    assert "em-uso" not in reg.aliases
+    assert "nada a desfazer" in rollback(Registro(1), "m", "F", "x", changelog=tmp_path / "c.md", se_em_uso="1")

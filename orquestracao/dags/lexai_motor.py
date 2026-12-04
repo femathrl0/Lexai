@@ -9,8 +9,9 @@ e também à mão. Uma execução por vez; as quatro avaliações (motor × conj
 - `precisa_promover`: para aqui no desvio ou se o vencedor já está em uso;
 - `aprovacao_felipe`: a tabela dos dois motores na tela do Airflow; rejeitar pula o resto, sem falha;
 - `promover_em_uso`: aprovado (o promover confere de novo o portão) → em-uso;
-- `rollback`: roda se o smoke falhar (ou se a promoção falhar antes dele). Sem versão anterior, remove o em-uso e o
-  worker volta ao fixado (`worker/modelos/em_uso.yml`).
+- `rollback`: roda se o smoke falhar. `one_failed` também dispara com upstream_failed, então o comando só desfaz se
+  o em-uso for a versão registrada nesta execução. Sem versão anterior, remove o em-uso; nos dois casos, o fixado
+  (`worker/modelos/em_uso.yml`) volta a ser o de antes da promoção.
 
 O `em_uso.yml` reescrito pela promoção fica no contêiner: o PR com o fixado continua manual. Teste a seco: Variable
 `lexai_motor_duble=1` (motores gravados, sem LLM).
@@ -80,7 +81,7 @@ with DAG(
     )
     promover = BashOperator(task_id="promover_em_uso", bash_command=PROMOVER_MOTOR(PASTA, "Felipe (Airflow)"), **BASH)
     smoke = BashOperator(task_id="smoke", bash_command=SMOKE, **BASH)
-    rollback = BashOperator(task_id="rollback", bash_command=ROLLBACK_MOTOR("smoke falhou na execução {{ run_id }}"),
+    rollback = BashOperator(task_id="rollback", bash_command=ROLLBACK_MOTOR("smoke falhou na execução {{ run_id }}", PASTA),
                             trigger_rule="one_failed", **BASH)
 
     avaliacoes >> portao >> precisa_promover() >> registrar >> aprovacao >> promover >> smoke >> rollback
