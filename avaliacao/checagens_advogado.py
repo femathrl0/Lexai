@@ -42,10 +42,26 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def _artigo(rotulo: str) -> str | None:
+    from worker.evidencia import guardas as g
+
+    m = re.search(r"\bart\S*\s*\S+", rotulo, re.IGNORECASE)
+    return g._normaliza_artigo(m.group(0)) if m else None
+
+
 def fonte_cobre(esperada: str, fonte: str) -> bool:
     """A fonte (rótulo ou referência) é a esperada? 'CLT, Art. 477' cobre 'CLT, Art. 477, § 6º', não 'CLT, Art. 47'."""
     e, f = _norm(esperada).rstrip("."), _norm(fonte)
-    return re.search(rf"(?<![\w]){re.escape(e)}(?![\d\w-])", f) is not None
+    if re.search(rf"(?<![\w]){re.escape(e)}(?![\d\w-])", f):
+        return True
+    # Formatos diferentes do mesmo dispositivo: "CLT, Art. 73" (demo) e "Art. 73 da CLT" (rótulo do v3.6)
+    from worker.evidencia import guardas as g
+
+    codigos = g.artigos_de_codigo(esperada)
+    if codigos and codigos & g.artigos_de_codigo(fonte):
+        return True
+    leis = {n for t, n in g.normas_citadas(esperada) if t == "lei"}
+    return bool(leis & {n for t, n in g.normas_citadas(fonte) if t == "lei"}) and _artigo(esperada) == _artigo(fonte)
 
 
 def _citadas(frase: str, fontes: list[dict]) -> list[dict]:

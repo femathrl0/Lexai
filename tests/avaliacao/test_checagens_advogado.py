@@ -59,3 +59,9 @@ def test_fonte_cobre():
     assert not fonte_cobre("CLT, Art. 47", "CLT, Art. 477")
     assert fonte_cobre("Súmula 244", "Súmula 244 do TST")
     assert fonte_cobre("Lei 12.506/2011 (aviso prévio), Art. 1º", "Lei 12.506/2011 (aviso previo), Art. 1")
+
+
+def test_fonte_cobre_no_formato_do_v36():
+    assert fonte_cobre("CLT, Art. 73", "Art. 73 da CLT")
+    assert not fonte_cobre("CLT, Art. 73", "Art. 74 da CLT")
+    assert fonte_cobre("Lei 12.506/2011 (aviso prévio), Art. 1º", "Art. 1º da Lei 12.506/2011")

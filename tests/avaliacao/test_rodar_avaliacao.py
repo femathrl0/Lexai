@@ -1,0 +1,68 @@
+"""O avaliador roda um motor num conjunto, mede cada caso e registra uma execução comparável no MLflow."""
+import json
+
+import pytest
+
+from avaliacao.conjuntos import carregar
+from avaliacao.metricas_resposta import agregar, metricas_caso
+from avaliacao.rodar_avaliacao import rodar, rodar_e_registrar
+
+
+class MotorQueFalhaNo2:
+    nome, versao = "agentes", "x"
+
+    def __init__(self, base):
+        self.base, self.n = base, 0
+
+    @property
+    def publicar(self):
+        return self.base.publicar
+
+    @publicar.setter
+    def publicar(self, f):
+        self.base.publicar = f
+
+    def responder(self, pergunta, tarefa_id=None, documento=None):
+        self.n += 1
+        if self.n == 2:
+            raise RuntimeError("429 Too Many Requests")
+        return self.base.responder(pergunta, tarefa_id=tarefa_id)
+
+    def etapas(self, r):
+        return self.base.etapas(r)
+
+
+@pytest.mark.mlflow
+@pytest.mark.parametrize("nome", ["agentes", "v36"])
+def test_rodar_registra_no_mlflow(nome, mlflow_local, motores_falsos, tmp_path):
+    run_id = rodar_e_registrar(motores_falsos[nome], carregar("demo")[:3], saida=tmp_path / "r.json", conjunto="demo")
+    run = mlflow_local.get_run(run_id)
+    assert run.data.params["motor"] == nome and "taxa_fonte_esperada" in run.data.metrics
+    assert run.data.params["conjunto"] == "demo" and len(run.data.params["conjunto_sha256"]) == 64
+    assert mlflow_local.get_experiment(run.info.experiment_id).name == "lexai-avaliacao-motor"
+    saida = json.loads((tmp_path / "r.json").read_text())
+    assert saida["run_id"] == run_id and saida["conjunto"] == "demo" and saida["agregado"]["n"] == 3
+
+
+def test_falha_num_caso_nao_para(motores_falsos):
+    casos = carregar("demo")[:3]
+    a = agregar([metricas_caso(c, r) for c, r in zip(casos, rodar(MotorQueFalhaNo2(motores_falsos["agentes"]), casos),
+                                                     strict=True)])
+    assert a["n"] == 3 and a["n_falhas"] == 1
+
+
+def test_cache_reaproveita_a_resposta(motores_falsos, tmp_path):
+    casos = carregar("demo")[:2]
+    m = motores_falsos["v36"]
+    rodar(m, casos, cache=tmp_path)
+    antes = len(m.servico.perguntas_recebidas)
+    respostas = rodar(m, casos, cache=tmp_path)
+    assert len(m.servico.perguntas_recebidas) == antes and all(r.erro is None for r in respostas)
+
+
+def test_nli_medido_pelo_avaliador_nos_dois_motores(motores_falsos):
+    from tests.agentes.fakes import VerificadorFalso
+
+    for nome in ("agentes", "v36"):
+        r = rodar(motores_falsos[nome], carregar("demo")[:1], verificador=VerificadorFalso())[0]
+        assert r.nli == pytest.approx(0.95)

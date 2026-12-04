@@ -26,6 +26,7 @@ def _sem_banco(monkeypatch):
 def mlflow_local(tmp_path, monkeypatch):
     """MLflow num SQLite temporário, sem servidor. Devolve o módulo `mlflow`."""
     mlflow = pytest.importorskip("mlflow")
+    monkeypatch.chdir(tmp_path)  # o SQLite guarda artefatos em ./mlruns: nunca dentro do repositório
     uri = f"sqlite:///{tmp_path}/mlflow.db"
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
     monkeypatch.setenv("MLFLOW_REGISTRY_URI", uri)
