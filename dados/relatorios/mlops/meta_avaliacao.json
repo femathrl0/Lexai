@@ -1,0 +1,26 @@
+{
+  "concordancia": {
+    "regras": {
+      "n": 25,
+      "concordancia": 0.4,
+      "especificidade": 0.4
+    },
+    "juiz_27b": {
+      "n": 25,
+      "concordancia": 0.0,
+      "especificidade": 0.0
+    },
+    "limitacao": "gabarito só com reprovações"
+  },
+  "nli": {
+    "arquivo": "2026-11-24_calibracao_nli_E_janela_lexical_20.json",
+    "modelo": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+    "n": 105,
+    "limiar": 0.55,
+    "precisao": 0.912,
+    "recall": 0.912,
+    "f1": 0.912,
+    "liberadas_falsas": 6,
+    "barradas_boas": 6
+  }
+}

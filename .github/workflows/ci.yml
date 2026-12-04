@@ -37,7 +37,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: cobertura, path: coverage.xml }
-      # TODO (Eng. de ML + Cientista de dados): portão de fidelidade quando a revisão humana do juiz existir (#16).
+      - name: Portão — fidelidade com respostas gravadas (sem LLM)
+        run: uv run python -m avaliacao.portao_fidelidade
 
   airflow:
     name: DAGs do Airflow
