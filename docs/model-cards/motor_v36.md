@@ -1,7 +1,7 @@
-# Model card — motor A "v3.6" (Laysa), congelado em 03/12/2026
+# Model card — motor A "v3.6" (Laisa), congelado em 03/12/2026
 
-A arquitetura será documentada pela Laysa na [issue #133](https://github.com/femathrl0/Lexai/issues/133). Até lá, a
-descrição do fluxo está no início de `worker/evidencia/servico.py` e o registro congelado em
+A arquitetura e a evolução estão em [`docs/motor-v36.md`](../motor-v36.md), escrito pela Laisa
+([issue #133](https://github.com/femathrl0/Lexai/issues/133)). A descrição do fluxo também está no início de `worker/evidencia/servico.py` e o registro congelado em
 `worker/evidencia/versao_congelada.json`. Este card trata de uso, métricas, limitações e riscos.
 
 **Estado no app: não roda hoje.** Os esquemas `lex_*` não existem, o corpus não foi promovido a `em_uso`, falta o
@@ -11,7 +11,7 @@ descrição do fluxo está no início de `worker/evidencia/servico.py` e o regis
   do TST, escolhendo até 2 fontes e redigindo só com elas (`worker/evidencia/servico.py`).
 - **Fora do escopo:** perguntas fora do Direito do Trabalho, institucionais e consultas individuais recebem resposta
   fixa, sem LLM (`worker/evidencia/servico.py`). Não aconselha nem promete resultado (bloqueio `promessa_resultado`,
-  `worker/evidencia/versao_congelada.json`).
+  `worker/evidencia/versao_congelada.json`). Também fora do escopo: calcular valores do caso concreto e orientar estratégia em recursos e execução; nessas fases, só a explicação do documento enviado ([#6](https://github.com/femathrl0/Lexai/issues/6)).
 - **Dados:** 111 perguntas e um conjunto externo de 20 (`externo_01`); legislação na versão
   `ec141_2026_notas_divisor`, com os hashes dos conjuntos, do catálogo de precedentes e dos alertas no registro
   (`worker/evidencia/versao_congelada.json`).
@@ -79,6 +79,9 @@ Alcance desta evidência:
 | Alucinação | Norma, número ou regra fora das fontes | Escolha de até 2 fontes, validador v3, segunda passada, fallback e resposta segura | O validador confere citações, não o sentido da frase |
 | Texto mostrado antes de validar | A pessoa lê, durante o streaming, um texto que depois é retirado | Decisão registrada: mostrar e, se bloqueado, retirar com aviso (`worker/evidencia/servico.py`) | O que já foi lido não se desfaz |
 | Recusa errada | Recusar o que está na base, ou responder sem base | Resposta fixa para os casos fora do escopo; bloqueio `sem_fontes` | Houve recusas por fonte não escolhida (`docs/legado/estado_integracao.md`) |
+| Norma desatualizada | Súmula ou OJ anterior à lei nova apresentada como regra atual (todas as da base são anteriores à Reforma de 2017; a EC 141/2026 muda a jornada de forma progressiva a partir de 16/12/2026) | Alerta de lei posterior em 15 súmulas/OJs, 22 enunciados em quarentena e legislação com a EC 141 (`worker/evidencia/precedentes_lei_posterior.json`, `worker/evidencia/situacao_precedentes.json`) | Conferência dos enunciados em quarentena com o livro oficial de súmulas do TST de 2026 |
+| Prazo errado | Uma resposta sobre prazo de recurso com erro faz a pessoa perder o prazo, sem volta | Caso `art542` no portão de regressão de fidelidade ([#134](https://github.com/femathrl0/Lexai/issues/134)) | Toda resposta sobre prazo deve encaminhar a conferência da contagem a advogado, Defensoria Pública ou Vara |
+| Aviso legal ausente | A resposta sai sem o aviso de que não substitui advogado | O aviso é acrescentado automaticamente (`worker/evidencia/guardas.py`) | Defeito conhecido: o aviso só entra se a resposta não contiver "não substitui", e uma frase como "esse valor não substitui o acréscimo legal" faz ele faltar. A correção é procurar o próprio aviso, o que exige uma nova versão do motor |
 
 ## Versão e registro
 
@@ -87,4 +90,5 @@ Alcance desta evidência:
 - **Run do MLflow / estágio:** congelado, fora de uso no app. `lexai-motor` ainda não registrado
   (`docs/superpowers/specs/2026-12-03-mlops-design.md`).
 - **Resultado do portão entre motores:** **pendente** (Felipe preenche após 08/12).
-- **Aprovação da Curadoria:** pendente.
+- **Aprovação da Curadoria:** uso pretendido, fora do escopo e riscos aprovados por Laisa em 04/12/2026, com os acréscimos de
+  norma desatualizada, prazo errado, aviso legal ausente e do fora do escopo ([#95](https://github.com/femathrl0/Lexai/issues/95)).
