@@ -7,6 +7,7 @@ from contratos.agentes import EstadoTarefa
 from worker.evidencia import guardas
 from worker.evidencia.verificador import Verificador
 
+from .analise import PROMPT_SHA256
 from .base import Agente, Saida
 
 # Frases que dão ordens à pessoa sobre o caso (manual: guarda de saída). Encaminhamento genérico é permitido.
@@ -211,6 +212,7 @@ class AgenteValidacao(Agente):
             tarefa_id=estado.tarefa_id, frases=aprovadas, avisos=avisos,
             versoes=Versoes(modelos={k: v for k, v in dict(llm=estado.explicacao.modelo_llm,
                                                             nli=dados["verificador"], **self.versoes_extra).items() if v},
-                            prompt=estado.explicacao.prompt_id, indices={"corpus_juridico": estado.evidencias.trechos[0].versao}
+                            prompt=estado.explicacao.prompt_id, motor="agentes", prompt_sha256=PROMPT_SHA256[:12],
+                            indices={"corpus_juridico": estado.evidencias.trechos[0].versao}
                             if estado.evidencias.trechos else {}))
         return Saida(f"liberou {len(aprovadas)} frases" + (f", removeu {len(reprovadas)}" if reprovadas else ""), dados)

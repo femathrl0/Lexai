@@ -66,3 +66,10 @@ def test_confianca_fora_do_intervalo():
 ])
 def test_eventos_discriminados(evento):
     assert EVENTO.validate_json(EVENTO.dump_json(evento)) == evento
+
+
+def test_versoes_aceita_motor_e_hash():
+    assert Versoes(motor="v36", prompt_sha256="ab12").model_dump()["motor"] == "v36"
+    antigo = '{"modelos": {"llm": "qwen3:8b"}, "prompt": "analise/v2", "indices": {}}'
+    v = Versoes.model_validate_json(antigo)  # eventos já gravados em `resultados`, sem os campos novos
+    assert v.motor is None and v.prompt_sha256 is None
