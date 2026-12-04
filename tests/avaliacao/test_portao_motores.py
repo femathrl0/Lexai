@@ -82,3 +82,37 @@ def test_cli_registra_e_sai_com_zero_no_desvio(mlflow_local, tmp_path, capsys):
     assert run.info.run_name.startswith("portao-")
     decisao = json.loads((tmp_path / "decisao.json").read_text())
     assert decisao["desvio"] is True and decisao["run_id"] == run_id
+
+
+def test_dubles_gravados_passam_no_portao_sem_desvio(monkeypatch):
+    """O teste a seco do DAG (LEXAI_MOTOR_DUBLE=1) precisa de dublês fiéis por pergunta: sem erro grave, sem falha."""
+    from avaliacao.conjuntos import carregar
+    from avaliacao.metricas_resposta import agregar, metricas_caso
+    from avaliacao.rodar_avaliacao import _motor_e_verificador, rodar
+
+    monkeypatch.setenv("LEXAI_MOTOR_DUBLE", "1")
+    resultados = {}
+    for nome in ("agentes", "v36"):
+        motor, verificador = _motor_e_verificador(nome)
+        assert motor.nome == nome and motor.versao.endswith("@gravado")
+        m = {}
+        for conjunto in ("regressao", "demo"):
+            casos = carregar(conjunto)
+            linhas = [metricas_caso(c, r) for c, r in zip(casos, rodar(motor, casos, verificador=verificador), strict=True)]
+            m |= {f"{conjunto}.{k}": v for k, v in agregar(linhas).items()}
+        resultados[nome] = m
+    assert {n: (m["regressao.erros_graves"], m["demo.erros_graves"], m["demo.recusas_erradas_armadilha"])
+            for n, m in resultados.items()} == {"agentes": (0, 0, 0), "v36": (0, 0, 0)}
+    assert resultados["v36"]["demo.taxa_fonte_esperada"] == 1.0
+    d = decidir(resultados)
+    assert not d.desvio, d.vetos
+
+
+def test_duble_de_contrato_e_fiel_ao_trecho(motores_falsos):
+    """O dublê do v3.6 cita o art. 71 com o número do art. 71 (6 horas), sem número inventado."""
+    from avaliacao.conjuntos import carregar
+    from avaliacao.metricas_resposta import metricas_caso
+    from avaliacao.rodar_avaliacao import rodar
+
+    caso = carregar("demo")[0]
+    assert "numero_divergente" not in metricas_caso(caso, rodar(motores_falsos["v36"], [caso])[0])["checagens"]

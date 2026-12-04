@@ -67,6 +67,7 @@ treino = [
     "dvc>=3.50",
     "pandera>=0.20",
     "label-studio-sdk>=1.0",
+    "httpx>=0.27",
 ]
 # Notebooks e scripts migrados do lex_clt.ai (EDA, chunking, avaliação).
 legado = [

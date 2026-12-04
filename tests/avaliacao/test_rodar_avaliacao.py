@@ -66,3 +66,14 @@ def test_nli_medido_pelo_avaliador_nos_dois_motores(motores_falsos):
     for nome in ("agentes", "v36"):
         r = rodar(motores_falsos[nome], carregar("demo")[:1], verificador=VerificadorFalso())[0]
         assert r.nli == pytest.approx(0.95)
+
+
+def test_gravadas_acha_respostas_de_outra_versao_do_motor(motores_falsos, tmp_path):
+    """--gravadas relê o que uma rodada real gravou: o motor que lê é outro (o dublê), com outra versão."""
+    from avaliacao.dubles import motores_gravados
+
+    casos = carregar("demo")[:2]
+    rodar(motores_falsos["v36"], casos, cache=tmp_path)  # a rodada "real"
+    respostas = rodar(motores_gravados()["v36"], casos, cache=tmp_path, so_gravadas=True)
+    assert [r.erro for r in respostas] == [None, None]
+    assert respostas[0].eventos and respostas[0].caso_id == casos[0].id

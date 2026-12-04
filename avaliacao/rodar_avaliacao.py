@@ -10,7 +10,7 @@
 - `--gravadas DIR`: só lê respostas já gravadas, sem chamar o motor (o caso sem gravação conta como falha).
 - `--referencia`: grava `avaliacao/monitoramento/referencia_respostas.csv` (deriva das respostas, treino/deriva.py).
 - Uma exceção num caso vira falha (`n_falhas`) e a avaliação segue.
-- `LEXAI_MOTOR_DUBLE=1`: motores e verificador falsos (`avaliacao/dubles.py`), para o teste a seco dos DAGs.
+- `LEXAI_MOTOR_DUBLE=1`: motores gravados e verificador falso (`avaliacao/dubles.py`), para o teste a seco dos DAGs.
 
 A última linha impressa é o run_id.
 """
@@ -62,16 +62,26 @@ def _responder(motor, caso: Caso, verificador) -> Resposta:
                     nli=_nli(eventos, verificador), resumo=resumo)
 
 
+def _gravadas_por_caso(pasta: Path) -> dict[str, Resposta]:
+    """As respostas gravadas por uma rodada real, pelo id do caso (a mais recente vale): quem relê é outro motor."""
+    por_caso: dict[str, Resposta] = {}
+    for arq in sorted(pasta.glob("*.json"), key=lambda a: a.stat().st_mtime) if pasta.exists() else []:
+        r = Resposta(**json.loads(arq.read_text(encoding="utf-8")))
+        por_caso[r.caso_id] = r
+    return por_caso
+
+
 def rodar(motor, casos: list[Caso], cache: Path | None = None, verificador=None,
           so_gravadas: bool = False) -> list[Resposta]:
     respostas = []
+    gravadas = _gravadas_por_caso(cache / motor.nome) if so_gravadas and cache else {}
     for caso in casos:
+        if so_gravadas:
+            respostas.append(gravadas.get(caso.id) or Resposta(caso.id, [], 0.0, 0, "SemGravacao"))
+            continue
         arq = cache / motor.nome / f"{_chave(motor, caso)}.json" if cache else None
         if arq is not None and arq.exists():
             respostas.append(Resposta(**json.loads(arq.read_text(encoding="utf-8"))))
-            continue
-        if so_gravadas:
-            respostas.append(Resposta(caso.id, [], 0.0, 0, "SemGravacao"))
             continue
         r = _responder(motor, caso, verificador)
         if arq is not None and r.erro is None:  # falha não vai para o cache: a próxima rodada tenta de novo
@@ -134,10 +144,10 @@ def gravar_referencia(saida: Path, destino: Path | None = None) -> Path:
 
 def _motor_e_verificador(nome: str):
     if os.getenv("LEXAI_MOTOR_DUBLE") == "1":
-        from avaliacao.dubles import motores_falsos
+        from avaliacao.dubles import motores_gravados
         from tests.agentes.fakes import VerificadorFalso
 
-        return motores_falsos()[nome], VerificadorFalso()
+        return motores_gravados()[nome], VerificadorFalso()
     from worker.evidencia.verificador import VerificadorNLI
     from worker.modelos.registro import em_uso
     from worker.motores import MotorEscolhido, montar_motor
@@ -157,9 +167,9 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     casos = carregar(a.conjunto)
     if a.gravadas:
-        from avaliacao.dubles import motores_falsos
+        from avaliacao.dubles import motores_gravados
 
-        motor, verificador = motores_falsos()[a.motor], None  # só nome e versão importam: nada é chamado
+        motor, verificador = motores_gravados()[a.motor], None  # só nome e versão importam: nada é chamado
         run_id = rodar_e_registrar(motor, casos, a.saida, a.conjunto, cache=a.gravadas, so_gravadas=True)
     else:
         motor, verificador = _motor_e_verificador(a.motor)
