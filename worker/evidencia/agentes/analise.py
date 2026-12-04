@@ -72,4 +72,5 @@ class AgenteAnalise(Agente):
         return Saida(f"{'reescreveu' if refazendo else 'escreveu'} {len(frases)} frases"
                      f"{f' ({sem_fonte} sem trecho)' if sem_fonte else ''}",
                      dict(prompt=PROMPT_ID, prompt_sha256=PROMPT_SHA256[:12], modelo=self.llm.modelo,
-                          frases=[f.model_dump() for f in frases]))
+                          frases=[f.model_dump() for f in frases],
+                          llm=dict(getattr(self.llm, "uso", {}))))
