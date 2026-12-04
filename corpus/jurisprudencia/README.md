@@ -16,7 +16,7 @@ Gerado por `uv run --group worker python -m worker.ingestao.jurisprudencia.recor
 
 | Fonte | Versão | Licença | O que entra |
 |---|---|---|---|
-| Livro de Súmulas do TST (PDF oficial, `tst.jus.br/documents/10157/63003/Livro-Internet.pdf`) | sha256 `46321b2d8d04…`, edição de jul/2018 | Texto oficial (ato público) | 349 súmulas vigentes; canceladas e histórico de redações saem |
+| Livro de Súmulas do TST (PDF oficial, `tst.jus.br/documents/10157/63003/Livro-Internet.pdf`) | sha256 `46321b2d8d04…`, edição de jul/2018 | Texto oficial (ato público) | 302 súmulas: saem as marcadas como canceladas no Livro, o histórico de redações e, pelo catálogo do motor A (`worker/evidencia/situacao_precedentes.json`), mais 29 canceladas, 2 suspensas e 16 em quarentena; 13 recebem o alerta de lei posterior (issue #13) |
 | RepoJus (`efaraneda/repojus`), partição TRT-10 2024 | revisão `91aa953b3c97…` | CC BY 4.0 | Só a **ementa** de recursos ordinários dos temas da bateria; até 25 por tema (203 no total) |
 
 ## Anonimização

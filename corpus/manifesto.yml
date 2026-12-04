@@ -17,7 +17,7 @@ fontes:
     origem: corpus/jurisprudencia/README.md (Livro de Súmulas do TST + RepoJus TRT-10 2024)
     versao: "tst-livro-sumulas:46321b2d8d04 + repojus:91aa953b3c97"
     obtido_em: 2026-11-19
-    escopo: 349 súmulas vigentes do TST e 203 ementas anonimizadas do TRT-10 (buscador local da demo)
+    escopo: 302 súmulas do TST (Livro de Súmulas, edição de jul/2018, conferidas contra a Coletânea TRT-3 até 28/06/2024: saem 29 canceladas, 2 suspensas e 16 em quarentena; 13 com alerta de lei posterior) e 203 ementas anonimizadas do TRT-10 (buscador local da demo)
     licenca: texto oficial (súmulas); CC BY 4.0 (RepoJus)
   - id: sumulas-oj-tst
     tipo_fonte: [sumula, oj, tema_repetitivo]
