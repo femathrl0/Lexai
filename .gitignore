@@ -11,6 +11,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!infra/.env.prod.exemplo
 
 # Dados: nunca dados crus no Git — tudo passa pelo DVC (dados/*.dvc)
 /dados/raw/

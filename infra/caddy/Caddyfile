@@ -11,6 +11,21 @@
 			}
 		}
 	}
+	# MLflow (execuções, Model Registry e traces): o servidor roda com --static-prefix /mlflow, então o caminho
+	# segue inteiro. Autenticação básica: o MLflow aberto não tem login próprio.
+	redir /mlflow /mlflow/
+	handle /mlflow/* {
+		basic_auth {
+			{$PAINEL_USUARIO} {$PAINEL_SENHA_HASH}
+		}
+		reverse_proxy mlflow:5000
+	}
+	# Airflow com AIRFLOW__API__BASE_URL=.../airflow e o login do próprio Airflow (sem basic_auth aqui: a UI do
+	# Airflow 3 usa o cabeçalho Authorization para o JWT dela).
+	redir /airflow /airflow/
+	handle /airflow/* {
+		reverse_proxy airflow:8080
+	}
 	handle {
 		root * /srv
 		try_files {path} /index.html
