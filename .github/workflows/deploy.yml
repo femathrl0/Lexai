@@ -1,8 +1,8 @@
 name: Deploy
 
-# Modelo para quando o host for escolhido (decisão 0012). Manual de propósito: escolhe a tag das imagens e
-# atualiza o servidor por SSH. Segredos do repositório: DEPLOY_HOST, DEPLOY_USUARIO, DEPLOY_CHAVE_SSH (e o
-# .env.prod já no servidor, nunca no Git).
+# Manual de propósito: escolhe a tag das imagens e atualiza o servidor por SSH, com smoke test e rollback
+# automático para a tag anterior (infra/scripts/deploy.sh e rollback.sh; plano do MLOps, Tarefa 28). Segredos do
+# repositório: DEPLOY_HOST, DEPLOY_USUARIO, DEPLOY_CHAVE_SSH (e o .env.prod já no servidor, nunca no Git).
 on:
   workflow_dispatch:
     inputs:
@@ -27,8 +27,9 @@ jobs:
             set -e
             cd /opt/lexai
             git fetch origin main && git checkout --detach origin/main   # compose e scripts da main
-            export LEXAI_TAG=${{ inputs.tag }}
-            ./infra/scripts/backup.sh
-            docker compose -f infra/docker-compose.prod.yml --env-file .env.prod pull
-            docker compose -f infra/docker-compose.prod.yml --env-file .env.prod up -d --remove-orphans
-            sleep 20 && curl -fsS http://127.0.0.1/api/ready
+            # backup → pull → up → /ready → smoke test; se reprovar, volta para a tag anterior e o job fica vermelho
+            ./infra/scripts/deploy.sh "$TAG"
+          envs: TAG
+          command_timeout: 30m  # pull + até 2 min de /ready + smoke (até 6 min) + rollback
+    env:
+      TAG: ${{ inputs.tag }}

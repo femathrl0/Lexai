@@ -31,9 +31,12 @@ reiniciar o worker (`docker compose … restart worker`): ele resolve o alias `e
 
 ## Atualizar
 
-Push na `main` gera as imagens (`imagens.yml`). Para subir: workflow **Deploy** (manual, com a tag) ou no servidor:
-`./infra/scripts/backup.sh && LEXAI_TAG=<tag> docker compose -f infra/docker-compose.prod.yml --env-file .env.prod pull && … up -d`.
-Voltar versão = subir a tag anterior; voltar modelo = `python -m treino.promover <modelo> --rollback`.
+Push na `main` gera as imagens (`imagens.yml`). Para subir: workflow **Deploy** (manual, com a tag) ou, no servidor,
+`./infra/scripts/deploy.sh <tag>`: backup → pull → `up -d` → `/ready` (12 × 10 s) → smoke test (`treino.smoke`, pergunta
+`q_test_01`, na imagem do Airflow, com a conta de teste `LEXAI_SMOKE_USUARIO`/`SENHA`, que precisa existir no app).
+Se passar, a tag vai para `.tag_atual`; se falhar, `infra/scripts/rollback.sh <tag anterior>` sobe a anterior e o
+workflow fica vermelho. Voltar versão à mão = `./infra/scripts/rollback.sh <tag>`; voltar modelo =
+`python -m treino.promover <modelo> --rollback`.
 
 ## Rotina
 
