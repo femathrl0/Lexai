@@ -2,6 +2,22 @@
 
 Escrito em 03/12/2026 no fim da sessão do M4. Leia isto primeiro e depois o desenho: `docs/superpowers/specs/2026-12-03-mlops-design.md`.
 
+## Estado em 06/12 (branch `mlops/fase-a`, ainda não mergeada em `main`)
+
+Plano: `docs/superpowers/plans/2026-12-04-mlops.md` (32 tarefas, fases A–H).
+
+- **Prontas (máquina pessoal, com dublês e CI):** Fases A–E, Tarefas 1–22 (rastro e MLflow Tracing, chave dos dois motores, avaliador, portão entre motores, portão de fidelidade, meta-avaliação, backfill, `lexai-motor` pyfunc com portão no `promover`, smoke e rollback, DAGs `lexai_corpus` e `lexai_motor`, idade dos modelos). Linha de base do corpus: recall 0,727 (Tarefa 23, parcial).
+- **Prontas em 06/12:**
+  - Tarefa 27: `infra/docker-compose.prod.yml` sem Ollama, LLM por API, MLflow em `/mlflow` (basic_auth, `--static-prefix`) e Airflow em `/airflow` (login próprio); `infra/.env.prod.exemplo`.
+  - Tarefa 28: `infra/scripts/deploy.sh` e `rollback.sh` (smoke na imagem do Airflow, volta para `.tag_atual`); `deploy.yml` só chama o script.
+  - Tarefa 30 (parcial): decisões 0018, 0020, 0021 completas; 0017 e 0019 com a regra escrita e as tabelas a preencher.
+  - Tarefa 31 (parcial): guia em `docs/mlops/guia/` (7 partes).
+- **Falta, e onde:**
+  - **M4, 08/12 (Fase F, Tarefas 23–26):** v3.6 sobre o corpus unificado, achar as 25 perguntas do advogado, `lexai_corpus` e `lexai_motor` de ponta a ponta, rollback de verdade, `lexai_treino`, capturas. Depois, preencher a tabela da 0017 e os `runs:/` da 0020.
+  - **Servidor, 09/12 (Tarefa 29):** criar o servidor, `.env.prod`, segredos `DEPLOY_*`, `pg_restore` do M4, `lexai-motor` no MLflow do servidor, deploy verde e rollback forçado. Preencher a 0019. Se for ARM, `platforms` no `imagens.yml`.
+  - **Tarefa 31 (resto):** `treino/ml_test_score.md` (depois), `docs/relatorio_mlops.md` e a seção de MLOps de `docs/relatorio-final.md`, com os números reais.
+  - **M4, 10/12 (Tarefa 32):** rodada final, tag `v1.0-entrega`, slides da F8, ensaio.
+
 ## Prompt para abrir a sessão na máquina pessoal
 
 > Sou o Felipe (@femathrl0), responsável por ML, IA, MLOps e portões do Lexai (repositório femathrl0/Lexai). Leia `docs/mlops/CONTEXTO.md` e `docs/superpowers/specs/2026-12-03-mlops-design.md`: são o contexto e o desenho aprovado. Esta máquina tem pouca RAM e não roda LLM local. Aqui fazemos código com dublês, testes, CI, DAGs e documentação. O que precisa do qwen3:8b fica para o M4 em 08/12 e 10/12. O próximo passo é escrever o plano de implementação a partir do desenho e começar pela frente que eu indicar. Explique cada processo enquanto constrói: o que é, por que é essencial em MLOps, os riscos e as métricas.
