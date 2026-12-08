@@ -62,7 +62,7 @@ class TestProdutoLGPDOCR(unittest.TestCase):
     def test_catalogos_rf05_rf08_e_quarentena_v3_6(self):
         fases = carregar_catalogo_fases()
         checks = carregar_checklists_provas()
-        self.assertTrue(any(f.get("exige_advogado") for f in fases["fases"]))
+        self.assertTrue(any(p["fonte"] == {"sumula": "425"} for f in fases["fases"] for p in f["passos"]))
         self.assertGreaterEqual(len(checks["por_pedido"]), 4)
         self.assertIn("dispositivo", GLOSSARIO_TRABALHISTA)
 

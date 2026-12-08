@@ -57,3 +57,21 @@ def test_resposta_api_nao_muda_o_catalogo_compartilhado():
     resposta["fases"][0]["passos"][0]["fonte"]["clt"] = "alterado"
     fases, _ = worker.carregar()
     assert fases["tipos"]["sentenca"]["passos"][0]["fonte"] == {"clt": "897-A"}
+
+
+def test_leitores_legados_usam_os_mesmos_adaptadores():
+    from worker.evidencia.catalogos import carregar_catalogo_fases, carregar_checklists_provas
+
+    assert carregar_catalogo_fases() == comum.fases_api()
+    assert carregar_checklists_provas() == comum.checklists_api()
+
+
+def test_leitor_legado_preserva_raiz_customizada(tmp_path):
+    from worker.evidencia.catalogos import carregar_catalogo_fases, carregar_checklists_provas
+
+    pasta = tmp_path / "catalogo"
+    pasta.mkdir()
+    (pasta / "fases.yml").write_text("versao: teste\naprovado: false\ntipos: {}\n", encoding="utf-8")
+    (pasta / "checklists.yml").write_text("versao: teste\naprovado: false\npedidos: []\n", encoding="utf-8")
+    assert carregar_catalogo_fases(tmp_path) == {"versao": "teste", "aprovado": False, "fases": []}
+    assert carregar_checklists_provas(tmp_path) == {"versao": "teste", "aprovado": False, "por_pedido": []}
