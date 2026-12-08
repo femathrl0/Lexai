@@ -82,7 +82,7 @@ if ORIGENS:
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 
 AVISO_FIXO = (
-    "O Lexai explica o que o documento diz; não substitui advogado, Defensoria Pública ou o setor de atermação."
+    "O Lexai explica o que o documento diz; não substitui advogado, Defensoria Pública, sindicato ou o setor de atermação."
 )
 
 COOKIE_SESSAO = "lexai_sessao"

@@ -13,7 +13,10 @@ GLOSSARIO_TRABALHISTA: dict[str, str] = {
     "fundamentação": "Trecho em que o juiz explica os motivos e as provas usadas para decidir.",
     "procedente": "O pedido analisado foi aceito pelo juiz.",
     "improcedente": "O pedido analisado foi recusado pelo juiz.",
-    "parcialmente procedente": "Parte do pedido foi aceita e outra parte foi recusada.",
+    "parcialmente procedente": (
+        "Só parte foi aceita. Quando a sentença diz 'julgo parcialmente procedentes os pedidos', alguns pedidos "
+        "foram aceitos e outros recusados."
+    ),
     "súmula": "Resumo de entendimento repetido e consolidado por um tribunal (como o TST).",
     "oj": "Orientação Jurisprudencial: entendimento consolidado por seção especializada do TST.",
     "trânsito em julgado": "Momento em que a decisão não admite mais recurso e se torna definitiva.",

@@ -1,6 +1,6 @@
 {
   "versao_auditoria": 1,
-  "gerado_em": "2026-12-07T22:57:01-03:00",
+  "gerado_em": "2026-12-08T10:09:25-03:00",
   "conjuntos": {
     "legislacao_artigos": {
       "caminho": "dados/processed/legislacao/legislacao_artigos_completos.json",
@@ -84,16 +84,16 @@
     "jurisprudencia_demo": {
       "caminho": "corpus/jurisprudencia/recorte_demo.jsonl",
       "disponivel": true,
-      "registros": 552,
-      "bytes": 486688,
-      "sha256_arquivo": "d2a9979e0eaf9a02c32b04f7b3939d37fc18878af43f5c9ed41c7560f371f549",
-      "sha256_conteudo_json": "0967d6e2b46173a72a4b6f97b19b4db56494e4c656efde0e9316a9f4405f9c11",
+      "registros": 505,
+      "bytes": 468165,
+      "sha256_arquivo": "f06373abf40928b7299f684188ccac9d581974f0ff84bd4a213e2d84d4abb1f2",
+      "sha256_conteudo_json": "fb9adf9b2ebbadc19b252b77412e226a748e7e7c31b5b713d713723ba788e7b2",
       "ids_ausentes": 0,
       "ids_duplicados": 0,
       "distribuicoes": {
         "tipo_fonte": {
           "ementa": 203,
-          "sumula": 349
+          "sumula": 302
         }
       },
       "sinais_identificadores": {

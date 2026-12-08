@@ -1,6 +1,6 @@
 # Datasheet do acervo — Lexai
 
-Atualizado em 07/12/2026 para a issue #36. Estado: documentação técnica para revisão do grupo; não constitui aprovação da Curadoria.
+Atualizado em 08/12/2026 para a issue #36. Estado: documentação técnica para revisão do grupo; não constitui aprovação da Curadoria.
 
 ## Motivação e escopo
 
@@ -15,7 +15,7 @@ Este datasheet distingue os arquivos efetivamente presentes neste checkout dos a
 | Legislação estruturada | Artigo | 5.284, em 25 normas distintas | `dados/processed/legislacao/legislacao_artigos_completos.json` |
 | Estratégia A | Chunk por artigo | 5.284 | `dados/chunks/legislacao/chunks_A_artigo.json` |
 | Estratégia D | Chunk de parágrafo completo | 10.971 | `dados/chunks/legislacao/chunks_D_paragrafo_completo.json` |
-| Jurisprudência da demo | Documento | 552: 349 súmulas e 203 ementas | `corpus/jurisprudencia/recorte_demo.jsonl` |
+| Jurisprudência da demo | Documento | 505 documentos (302 súmulas e 203 ementas) | `corpus/jurisprudencia/recorte_demo.jsonl` |
 | Documentos fictícios multimodais | Texto de documento | 4: três sentenças e um recurso ordinário | `avaliacao/multimodal/documentos/` |
 | Verificador NLI | Par frase/trecho | 105 | `avaliacao/pares_ouro/verificador_v1.jsonl` |
 | Demo dos agentes | Pergunta | 15 | `avaliacao/agentes/perguntas_demo.jsonl` |
@@ -50,13 +50,13 @@ Há mecanismos diferentes, com escopos próprios:
 3. O fluxo de trechos do documento usa `worker/leitura/extracao.py`, que coleta nomes rotulados e aplica máscaras ao texto. Não é o mesmo algoritmo do helper anterior. Nenhum deles identifica de forma geral todo nome, endereço ou dado clínico em texto livre.
 4. A auditoria desta entrega procura cinco formatos explícitos nos campos textuais declarados: CPF, CNPJ, e-mail, número CNJ e telefone com DDD entre parênteses. Exporta apenas contagens. Conjuntos cujos textos não foram examinados recebem `sinais_identificadores: null`.
 
-No recorte de 552 documentos, não houve ocorrência desses cinco formatos nos campos examinados; `fonte` e `versao` estão presentes em todos os registros. Isso é evidência de uma checagem limitada, não certificado de anonimização.
+No recorte de 505 documentos, não houve ocorrência desses cinco formatos nos campos examinados; `fonte` e `versao` estão presentes em todos os registros. Isso é evidência de uma checagem limitada, não certificado de anonimização.
 
 ## Primeiro lote de PDFs e precedentes (#8)
 
 O lote disponível contém quatro PDFs sintéticos gerados de textos versionados. O teste [do lote](../tests/worker/test_lote_sintetico.py) recria cada arquivo em pasta temporária, lê os blocos com o leitor nativo e confirma a presença dos oito nomes esperados e dos quatro números de processo antes do mascaramento. Depois, verifica a ausência desses nomes, dos demais nomes rotulados e dos cinco padrões de identificadores em duas saídas, a do anonimizador e a do mascaramento de documento. Os quatro PDFs passaram. O teste usa o gabarito só para conferir os resultados. Não houve coleta de autos reais, OCR de fotos ou validação humana neste lote.
 
-Na [divisão de precedentes](../worker/ingestao/precedentes/chunking.py), só registros buscáveis entram no índice. Uma súmula ou orientação jurisprudencial (OJ) com pelo menos dois itens gera um trecho por item com o preâmbulo repetido. Sem a divisão, entra o enunciado inteiro. O cabeçalho conserva citação, título e item. O limite de 220 tokens orienta a quebra por frases, mantendo inteira uma frase que exceda o limite. Na recuperação, o item aponta para o registro completo. O recorte local da demo é separado desse índice e contém súmulas e ementas, sem OJs. A revisão de vigência do recorte está no [PR #140](https://github.com/femathrl0/Lexai/pull/140).
+Na [divisão de precedentes](../worker/ingestao/precedentes/chunking.py), só registros buscáveis entram no índice. Uma súmula ou orientação jurisprudencial (OJ) com pelo menos dois itens gera um trecho por item com o preâmbulo repetido. Sem a divisão, entra o enunciado inteiro. O cabeçalho conserva citação, título e item. O limite de 220 tokens orienta a quebra por frases, mantendo inteira uma frase que exceda o limite. Na recuperação, o item aponta para o registro completo. O recorte local da demo é separado desse índice e contém súmulas e ementas, sem OJs. A Curadoria retirou 29 súmulas canceladas, 2 suspensas e 16 em quarentena no [PR #140](https://github.com/femathrl0/Lexai/pull/140).
 
 ## Protocolo de anonimização dos lotes (#1)
 

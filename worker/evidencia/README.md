@@ -1,6 +1,6 @@
 # worker/evidencia — Eng. de IA
 
-Contém o núcleo de recuperação, guardas, geração em duas etapas com tool calling (`v3.6`), serviço web com streaming e o protótipo multiagentes migrados de `lex_clt.ai` (`ca77933` / `v3.6`).
+Contém o núcleo de recuperação, guardas, geração em duas etapas com tool calling (`v3.6`), serviço web com streaming e o protótipo multiagentes migrados de `lex_clt.ai` (`ca77933` / `v3.6`). Como o motor funciona, a evolução v3.0 → v3.6 e as limitações: [`docs/motor-v36.md`](../../docs/motor-v36.md).
 
 | Módulo | Origem (`lex_clt.ai @ ca77933`) | Situação |
 |---|---|---|

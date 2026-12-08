@@ -6,7 +6,10 @@ Monta `corpus/jurisprudencia/recorte_demo.jsonl` (formato lido por `BuscadorLoca
 versao) a partir de duas fontes públicas, com versão fixa:
 
 1. **Súmulas do TST** (texto oficial, sem dado pessoal): Livro de Súmulas do TST em PDF. Entram só as súmulas
-   vigentes (as marcadas "cancelada" saem), sem o histórico de redações anteriores.
+   vigentes (as marcadas "cancelada" saem), sem o histórico de redações anteriores. O Livro é de jul/2018 e nem toda
+   cancelada vem marcada no cabeçalho: por isso `aplicar_situacao` confere cada súmula contra o catálogo de situação
+   do motor A (Coletânea TRT-3 até 28/06/2024) e tira as canceladas, suspensas e em quarentena; as súmulas anteriores
+   a uma lei nova recebem o alerta de lei posterior, como no motor A (Curadoria, issue #13).
 2. **Ementas do TRT-10** do RepoJus (`efaraneda/repojus`, CC BY 4.0, revisão fixa). Do inteiro teor entra **só a
    ementa**: cabeçalho com partes, advogados e relator fica de fora. Filtro por tema (os temas das perguntas da
    bateria), cota por tema e anonimização:
@@ -35,6 +38,10 @@ RAIZ = Path(__file__).resolve().parents[3]
 RAW = RAIZ / "dados" / "raw" / "jurisprudencia"
 SAIDA = RAIZ / "corpus" / "jurisprudencia"
 ARTIGOS = RAIZ / "dados" / "processed" / "legislacao" / "legislacao_artigos_completos.json"
+SITUACAO = RAIZ / "worker" / "evidencia" / "situacao_precedentes.json"
+LEI_POSTERIOR = RAIZ / "worker" / "evidencia" / "precedentes_lei_posterior.json"
+# Situações que tiram a súmula do recorte. "cancelamento_noticiado" é a quarentena do motor A: não é entregue.
+SITUACOES_FORA = ("cancelada", "suspensa", "cancelamento_noticiado")
 
 REPOJUS_REV = "91aa953b3c976a8688135dea49cf6644f7732243"
 REPOJUS = f"https://huggingface.co/datasets/efaraneda/repojus/resolve/{REPOJUS_REV}/data/v3"
@@ -163,6 +170,58 @@ def sumulas_tst(pdf: Path) -> list[dict]:
     return saida
 
 
+def aplicar_situacao(docs: list[dict]) -> tuple[list[dict], Counter]:
+    """Tira as súmulas canceladas, suspensas ou em quarentena e acrescenta o alerta de lei posterior.
+
+    Usa os mesmos catálogos do motor A (`worker/evidencia/situacao_precedentes.json` e
+    `precedentes_lei_posterior.json`). Ementas passam sem mudança. Rodar duas vezes dá o mesmo resultado."""
+    situacao = json.loads(SITUACAO.read_text(encoding="utf-8"))["sumulas"]
+    alertas = json.loads(LEI_POSTERIOR.read_text(encoding="utf-8"))["precedentes"]
+    saida, retiradas = [], Counter()
+    for d in docs:
+        if d["tipo_fonte"] == "sumula":
+            numero = d["id"].rsplit("-", 1)[-1]
+            estado = situacao.get(numero)
+            if estado in SITUACOES_FORA:
+                retiradas[estado] += 1
+                continue
+            alerta = alertas.get(f"TST-SUM-{numero}")
+            if alerta and "[Alerta de lei posterior:" not in d["texto"]:
+                d = {**d, "texto": f"{d['texto']}\n[Alerta de lei posterior: {alerta['alerta']}]"}
+                retiradas["com_alerta_de_lei_posterior"] += 1
+        saida.append(d)
+    return saida, retiradas
+
+
+def _relatorio_situacao(retiradas: Counter) -> dict:
+    return dict(
+        catalogo=str(SITUACAO.relative_to(RAIZ)), catalogo_sha256=_sha256(SITUACAO),
+        alertas=str(LEI_POSTERIOR.relative_to(RAIZ)), alertas_sha256=_sha256(LEI_POSTERIOR),
+        sumulas_retiradas={k: v for k, v in retiradas.items() if k in SITUACOES_FORA},
+        sumulas_com_alerta_de_lei_posterior=retiradas.get("com_alerta_de_lei_posterior", 0),
+        regra="súmula cancelada, suspensa ou em quarentena (cancelamento noticiado) sai; súmula anterior a lei nova "
+              "recebe o alerta de lei posterior (Curadoria, issue #13)")
+
+
+def reaplicar_situacao() -> dict:
+    """Aplica `aplicar_situacao` ao recorte já gerado, sem baixar o Livro nem o RepoJus de novo."""
+    caminho = SAIDA / "recorte_demo.jsonl"
+    docs = [json.loads(x) for x in caminho.read_text(encoding="utf-8").splitlines() if x.strip()]
+    docs, retiradas = aplicar_situacao(docs)
+    with open(caminho, "w", encoding="utf-8") as f:
+        for d in docs:
+            f.write(json.dumps(d, ensure_ascii=False) + "\n")
+    rel_caminho = SAIDA / "relatorio_recorte.json"
+    relatorio = json.loads(rel_caminho.read_text(encoding="utf-8"))
+    anteriores = relatorio.get("situacao_sumulas", {}).get("sumulas_retiradas", {})
+    soma = Counter(anteriores) + Counter({k: v for k, v in retiradas.items() if k in SITUACOES_FORA})
+    soma["com_alerta_de_lei_posterior"] = sum(1 for d in docs if "[Alerta de lei posterior:" in d["texto"])
+    relatorio.update(total=len(docs), sumulas=sum(1 for d in docs if d["tipo_fonte"] == "sumula"),
+                     situacao_sumulas=_relatorio_situacao(soma))
+    rel_caminho.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return relatorio
+
+
 # --- Ementas do TRT-10 ----------------------------------------------------------------------------------------
 def _vocabulario_legislacao() -> set[str]:
     vocab = set(VOCAB_EXTRA)
@@ -257,10 +316,15 @@ def ementas_trt10(parquets: list[Path], vocab: set[str]) -> tuple[list[dict], Co
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sem-ementas", action="store_true", help="só as súmulas do TST")
+    ap.add_argument("--reaplicar-situacao", action="store_true",
+                    help="só confere as súmulas do recorte já gerado contra o catálogo de situação, sem baixar nada")
     a = ap.parse_args()
+    if a.reaplicar_situacao:
+        print(json.dumps(reaplicar_situacao()["situacao_sumulas"], ensure_ascii=False, indent=2))
+        return
 
     pdf = _baixar(LIVRO_SUMULAS, RAW / "tst" / "Livro-Internet.pdf")
-    sumulas = sumulas_tst(pdf)
+    sumulas, retiradas = aplicar_situacao(sumulas_tst(pdf))
     ementas, descartes, mascaras = [], Counter(), Counter()
     if not a.sem_ementas:
         parquets = [_baixar(f"{REPOJUS}/{p}", RAW / "repojus" / p.replace("/", "_")) for p in PARTICOES]
@@ -278,6 +342,7 @@ def main() -> None:
         total=len(docs), sumulas=len(sumulas), ementas=len(ementas),
         ementas_por_tema=dict(Counter(d["tema"] for d in ementas)),
         descartes=dict(descartes), mascaras_aplicadas=dict(mascaras),
+        situacao_sumulas=_relatorio_situacao(retiradas),
         regra="ementa com indício de nome de pessoa/empresa ou dado de saúde é descartada; CPF, CNPJ, processo, "
               "e-mail e telefone são mascarados; cabeçalho do inteiro teor nunca entra")
     (SAIDA / "relatorio_recorte.json").write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n",

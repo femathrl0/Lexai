@@ -1,6 +1,6 @@
 # Relatório de dados — acervo, anonimização e lotes
 
-Entrega técnica da issue #43 · 07/12/2026 · revisão do grupo e da Curadoria pendentes.
+Entrega técnica da issue #43 · 08/12/2026 · revisão do grupo e da Curadoria pendentes.
 
 ## Resultado da entrega
 
@@ -19,7 +19,7 @@ O JSON registra SHA-256 dos bytes observados e do conteúdo JSON canônico. A co
 | Família | Medição atual | Interpretação |
 |---|---|---|
 | Legislação | 5.284 artigos em 25 normas; 5.284 chunks A e 10.971 chunks D | Duas representações do mesmo corpus, não novos documentos |
-| Jurisprudência da demo | 349 súmulas e 203 ementas, total 552 | Recorte limitado; todos têm `fonte` e `versao` |
+| Jurisprudência da demo | 302 súmulas e 203 ementas, total 505 | Recorte limitado; todos têm `fonte` e `versao` |
 | Sintéticos multimodais | Três sentenças e um recurso ordinário | Material fictício para leitura e regressão; não prova generalização |
 | Avaliação NLI | 105 pares: 68 sustentam, 24 contradizem e 13 não tratam | Todos ainda marcados como rascunho/pendentes |
 | Intenção | 486 casos por molde | 144 responder, 108 orientar sem aconselhar, 90 consulta individual, 48 fora do escopo, 90 outra jurisdição e 6 institucionais |
