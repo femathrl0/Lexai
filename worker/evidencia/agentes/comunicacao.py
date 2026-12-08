@@ -91,4 +91,5 @@ class AgenteComunicacao(Agente):
         return Saida(f"adaptou {len(frases) - len(mantidas)} frases para '{estado.persona}' "
                      f"(legibilidade {antes} → {depois})" + (f"; manteve originais {mantidas}" if mantidas else ""),
                      dict(prompt=PROMPT_ID, legibilidade_antes=antes, legibilidade_depois=depois,
-                          termos_glossario=list(termos), frases=[f.model_dump() for f in frases]))
+                          termos_glossario=list(termos), frases=[f.model_dump() for f in frases],
+                          llm=dict(getattr(self.llm, "uso", {}))))

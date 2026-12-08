@@ -13,6 +13,11 @@ Só números: o arquivo `avaliacao/monitoramento/referencia.csv` entra no Git.
 O relatório (HTML + JSON em `dados/output/monitoramento/`) traz a deriva por coluna (teste K-S/qui-quadrado do
 Evidently) e um resumo de confiança. Alerta (código de saída 2) quando metade ou mais das colunas derivam ou quando a
 taxa de abstenção sobe mais de 10 pontos — sinal para olhar a fila de aprendizado ativo (`treino/aprendizado_ativo.py`).
+
+**Respostas** (seção `respostas`): o resumo numérico de cada resposta (`modelo="resposta"`, gravado por
+`worker/pipelines.registrar_rastro`) contra `avaliacao/monitoramento/referencia_respostas.csv`, gravada pelo avaliador
+(`avaliacao/rodar_avaliacao.py --referencia`). Sem referência, a seção diz `sem_referencia` e não alerta. Alerta quando
+metade das colunas deriva ou quando a fração de respostas sem fonte sobe mais de 10 pontos.
 """
 from __future__ import annotations
 
@@ -27,6 +32,10 @@ REFERENCIA = RAIZ / "avaliacao" / "monitoramento" / "referencia.csv"
 SAIDA = RAIZ / "dados" / "output" / "monitoramento"
 COLUNAS = ["confianca_tipo", "abstencao_tipo", "caracteres", "pedidos", "fracao_pedidos_sem_resultado",
            "campos_preenchidos", "qualidade_leitura"]
+REFERENCIA_RESPOSTAS = RAIZ / "avaliacao" / "monitoramento" / "referencia_respostas.csv"
+COLUNAS_RESPOSTA = ["latencia_ms", "tokens_saida", "taxa_liberacao", "guardas_acionadas", "sem_fonte", "nli_media"]
+MINIMO_RESPOSTAS = 20
+LIMIAR_SUBIDA_SEM_FONTE = 0.10
 LIMIAR_PARCELA_DERIVA = 0.5
 LIMIAR_SUBIDA_ABSTENCAO = 0.10
 
@@ -53,6 +62,67 @@ def agregar_por_tarefa(linhas: list[dict]) -> list[dict]:
         d["fracao_pedidos_sem_resultado"] = d["sem_resultado"] / d["pedidos"] if d["pedidos"] else 0.0
         out.append({c: d.get(c) for c in COLUNAS})
     return out
+
+
+def agregar_respostas(linhas: list[dict]) -> list[dict]:
+    """Das linhas `modelo="resposta"` (worker/modelos/monitoramento.registrar_resposta) para as COLUNAS_RESPOSTA."""
+    out = []
+    for x in linhas:
+        if x.get("modelo") != "resposta":
+            continue
+        d = {c: x.get(c) for c in COLUNAS_RESPOSTA}
+        d["sem_fonte"] = int(bool(d["sem_fonte"]))
+        out.append(d)
+    return out
+
+
+def _deriva_por_coluna(snapshot: dict) -> dict[str, dict]:
+    """Lê o resultado do Evidently: o nome da métrica traz o método e o limiar (p-valor: deriva abaixo do limiar;
+    distância: deriva no limiar ou acima)."""
+    por_coluna = {}
+    for m in snapshot["metrics"]:
+        nome = str(m.get("metric_name", ""))
+        if not nome.startswith("ValueDrift(column="):
+            continue
+        col = nome.split("column=")[1].split(",")[0]
+        metodo = nome.split("method=")[1].split(",")[0]
+        limiar = float(nome.split("threshold=")[1].rstrip(")"))
+        valor = float(m["value"])
+        deriva = valor < limiar if "p_value" in metodo else valor >= limiar
+        por_coluna[col] = {"p_valor_ou_distancia": valor, "metodo": metodo, "limiar": limiar, "deriva": bool(deriva)}
+    return por_coluna
+
+
+def relatorio_respostas(atual: list[dict], destino: Path = SAIDA) -> dict:
+    """Deriva das respostas contra a referência gravada pelo avaliador (`rodar_avaliacao --referencia`).
+
+    Sem referência, não há o que comparar: devolve `{"sem_referencia": True}` e não alerta."""
+    if not REFERENCIA_RESPOSTAS.exists():
+        return {"sem_referencia": True}
+    import pandas as pd
+
+    ref = pd.read_csv(REFERENCIA_RESPOSTAS)[COLUNAS_RESPOSTA].astype(float)
+    cur = pd.DataFrame(agregar_respostas(atual), columns=COLUNAS_RESPOSTA).astype(float)
+    if len(cur) < MINIMO_RESPOSTAS:
+        return {"respostas_atuais": len(cur),
+                "aviso": f"menos de {MINIMO_RESPOSTAS} respostas no período: sem teste de deriva", "alertas": []}
+    from evidently import Report
+    from evidently.presets import DataDriftPreset
+
+    # nli_media fica vazia nas respostas sem validação: o teste compara só o que foi medido
+    snap = Report([DataDriftPreset()]).run(current_data=cur.fillna(cur.mean()), reference_data=ref.fillna(ref.mean()))
+    destino.mkdir(parents=True, exist_ok=True)
+    snap.save_html(str(destino / "deriva_respostas.html"))
+    por_coluna = _deriva_por_coluna(snap.dict())
+    parcela = sum(c["deriva"] for c in por_coluna.values()) / max(len(por_coluna), 1)
+    sem_ref, sem_atual = float(ref.sem_fonte.mean()), float(cur.sem_fonte.mean())
+    alertas = []
+    if parcela >= LIMIAR_PARCELA_DERIVA:
+        alertas.append(f"respostas: {parcela:.0%} das colunas com deriva")
+    if sem_atual - sem_ref > LIMIAR_SUBIDA_SEM_FONTE:
+        alertas.append(f"respostas sem fonte subiram de {sem_ref:.1%} para {sem_atual:.1%}")
+    return {"respostas_referencia": len(ref), "respostas_atuais": len(cur), "parcela_colunas_com_deriva": parcela,
+            "colunas": por_coluna, "sem_fonte_referencia": sem_ref, "sem_fonte_atual": sem_atual, "alertas": alertas}
 
 
 def alerta(resumo: dict) -> list[str]:
@@ -129,14 +199,25 @@ def referencia(docs: int) -> Path:
 
 
 def relatorio(atual: list[dict], destino: Path = SAIDA) -> dict:
+    respostas = relatorio_respostas(atual, destino)
+    resumo = _relatorio_documentos(atual, destino)
+    resumo["respostas"] = respostas
+    resumo["alertas"] = [*resumo.get("alertas", []), *respostas.get("alertas", [])]
+    if "documentos_referencia" in resumo:
+        salvar_json(resumo, destino / "deriva.json")
+    return resumo
+
+
+def _relatorio_documentos(atual: list[dict], destino: Path) -> dict:
     import pandas as pd
-    from evidently import Report
-    from evidently.presets import DataDriftPreset
 
     ref = pd.read_csv(REFERENCIA)
     cur = pd.DataFrame(agregar_por_tarefa(atual), columns=COLUNAS).astype(float)
     if len(cur) < 20:
         return {"documentos_atuais": len(cur), "aviso": "menos de 20 documentos no período: sem teste de deriva"}
+    from evidently import Report
+    from evidently.presets import DataDriftPreset
+
     snap = Report([DataDriftPreset()]).run(current_data=cur, reference_data=ref.astype(float))
     destino.mkdir(parents=True, exist_ok=True)
     snap.save_html(str(destino / "deriva.html"))
@@ -153,7 +234,6 @@ def relatorio(atual: list[dict], destino: Path = SAIDA) -> dict:
               "confianca_tipo_media": {"referencia": float(ref.confianca_tipo.mean()), "atual": float(cur.confianca_tipo.mean())},
               "abstencao_referencia": float(ref.abstencao_tipo.mean()), "abstencao_atual": float(cur.abstencao_tipo.mean())}
     resumo["alertas"] = alerta(resumo)
-    salvar_json(resumo, destino / "deriva.json")
     return resumo
 
 

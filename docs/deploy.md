@@ -1,24 +1,24 @@
 # Deploy
 
-Runbook do deploy portátil. A escolha do host está aberta em [`decisoes/0012-hospedagem.md`](decisoes/0012-hospedagem.md).
+Runbook do deploy num servidor só, com a LLM por API (desenho do MLOps, F6; a escolha do host vem da [`0012`](decisoes/0012-hospedagem.md) e fecha na 0019).
 
 ## Peças
 
 | Serviço | Imagem | Observação |
 |---|---|---|
-| caddy | `lexai-frontend` | SPA + proxy `/api` → backend, TLS automático (`DOMINIO`), SSE sem buffer |
+| caddy | `lexai-frontend` | SPA + proxy `/api` → backend, `/mlflow` (basic_auth) e `/airflow` (login do Airflow); TLS automático (`DOMINIO`), SSE sem buffer |
 | backend | `lexai-backend` | FastAPI; `/health` (vivo) e `/ready` (Redis, Postgres, nº de workers) |
 | migrar | `lexai-backend` | `alembic upgrade head` a cada deploy, antes do backend |
-| worker | `lexai-worker` | RQ; resolve os modelos em uso (MLflow ou `worker/modelos/em_uso.yml`); healthcheck por batimento no Redis |
+| worker | `lexai-worker` | RQ; resolve o motor e os modelos em uso (alias `em-uso` no MLflow, `worker/modelos/em_uso.yml`, `LEXAI_MOTOR`); LLM por API (`LLM_BACKEND=api`, só texto mascarado); limite 6g |
 | postgres / redis / minio | oficiais | Redis com senha e AOF; MinIO recebe a entrada do upload (o backend e o worker não dividem disco) |
-| mlflow | `lexai-mlflow` | Postgres (banco `mlflow`) + MinIO (bucket `mlflow`); só em `127.0.0.1:15000` (acesso por túnel SSH) |
-| ollama | oficial, profile `ollama` | Só quando a LLM roda no mesmo host; senão `OLLAMA_HOST` |
+| mlflow | `lexai-mlflow` | Postgres (banco `mlflow`) + MinIO (bucket `mlflow`); prefixo `/mlflow` (`MLFLOW_TRACKING_URI=http://mlflow:5000/mlflow`); também em `127.0.0.1:15000/mlflow` pelo túnel; limite 1g |
+| airflow | `lexai-airflow` | `airflow standalone` (LocalExecutor) com os DAGs de `orquestracao/dags`; em `/airflow` e em `127.0.0.1:18080/airflow`; limite 2g (`AIRFLOW_MEMORIA`) |
 
 ## Primeira vez no servidor
 
 ```bash
 git clone https://github.com/femathrl0/Lexai /opt/lexai && cd /opt/lexai
-cp .env.example .env.prod   # LEXAI_AMBIENTE=producao, DOMINIO=…, senhas fortes (a partida falha com as de exemplo)
+cp infra/.env.prod.exemplo .env.prod   # DOMINIO, URL_PUBLICA, senhas fortes, LLM_API_CHAVE, PAINEL_SENHA_HASH
 docker compose -f infra/docker-compose.prod.yml --env-file .env.prod pull      # ou: build
 docker compose -f infra/docker-compose.prod.yml --env-file .env.prod run --rm -e HF_HUB_OFFLINE=0 worker python -m worker.baixar_modelos
 docker compose -f infra/docker-compose.prod.yml --env-file .env.prod up -d
@@ -26,14 +26,17 @@ curl -fsS https://$DOMINIO/api/ready
 ```
 
 Modelos: os pesos das revisões fixadas vão para o volume `modelos` uma vez; depois o worker roda com `HF_HUB_OFFLINE=1`.
-Para promover um modelo, `treino/promover.py` contra o MLflow do servidor (túnel `ssh -L 15000:127.0.0.1:15000`) e
+Para promover um modelo, `treino/promover.py` contra o MLflow do servidor (túnel `ssh -L 15000:127.0.0.1:15000`, `MLFLOW_TRACKING_URI=http://127.0.0.1:15000/mlflow`) e
 reiniciar o worker (`docker compose … restart worker`): ele resolve o alias `em-uso` ao iniciar.
 
 ## Atualizar
 
-Push na `main` gera as imagens (`imagens.yml`). Para subir: workflow **Deploy** (manual, com a tag) ou no servidor:
-`./infra/scripts/backup.sh && LEXAI_TAG=<tag> docker compose -f infra/docker-compose.prod.yml --env-file .env.prod pull && … up -d`.
-Voltar versão = subir a tag anterior; voltar modelo = `python -m treino.promover <modelo> --rollback`.
+Push na `main` gera as imagens (`imagens.yml`). Para subir: workflow **Deploy** (manual, com a tag) ou, no servidor,
+`./infra/scripts/deploy.sh <tag>`: backup → pull → `up -d` → `/ready` (12 × 10 s) → smoke test (`treino.smoke`, pergunta
+`q_test_01`, na imagem do Airflow, com a conta de teste `LEXAI_SMOKE_USUARIO`/`SENHA`, que precisa existir no app).
+Se passar, a tag vai para `.tag_atual`; se falhar, `infra/scripts/rollback.sh <tag anterior>` sobe a anterior e o
+workflow fica vermelho. Voltar versão à mão = `./infra/scripts/rollback.sh <tag>`; voltar modelo =
+`python -m treino.promover <modelo> --rollback`.
 
 ## Rotina
 

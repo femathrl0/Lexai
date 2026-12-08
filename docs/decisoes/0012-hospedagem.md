@@ -1,6 +1,6 @@
 # 0012 — Hospedagem do deploy (opções; decisão do grupo)
 
-Data: 27/11/2026 · Proposta: Felipe (Eng. de ML e MLOps) · **Status: aberta — o host ainda não foi escolhido.**
+Data: 27/11/2026 · Proposta: Felipe (Eng. de ML e MLOps) · **Status: fechada pela [0019](0019-hospedagem-e-llm-por-api.md) (06/12): servidor só, LLM por API com texto mascarado.**
 
 **Contexto.** O orçamento medido no M4 (`treino/relatorios/memoria_latencia_m4.md`) é o que manda: encoders (BGE-M3, reranker, NLI) ~7,4 GB no pico e a LLM `qwen3:8b` Q4 ~7,3 GB com `num_ctx` 16384. Na CPU, uma pergunta leva minutos (só a Validação fica ~7× mais lenta), então a LLM precisa de GPU ou de Apple Silicon. Para não travar a escolha, o deploy ficou **portátil**: imagens no GHCR (`imagens.yml`), `infra/docker-compose.prod.yml` com tudo em contêiner e a LLM atrás de `OLLAMA_HOST`, e um workflow de deploy por SSH desligado (`deploy.yml`, variável `DEPLOY_HABILITADO`).
 

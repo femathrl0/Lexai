@@ -16,4 +16,4 @@ for dag_id, dag in sorted(bag.dags.items()):
     print(f"{dag_id}: {len(dag.tasks)} tarefas, agenda {dag.timetable.summary}")
     for t in dag.tasks:
         print(f"   {t.task_id} ← {sorted(t.upstream_task_ids)}")
-sys.exit(1 if bag.import_errors or len(bag.dags) != 3 else 0)
+sys.exit(1 if bag.import_errors or len(bag.dags) != 5 else 0)

@@ -160,3 +160,14 @@ def test_trechos_do_documento_por_sobreposicao_de_termos():
     assert [a.id for a in achados] == ["doc:2", "doc:3"]  # o que tem mais termos da pergunta vem primeiro
     assert achados[0].nota_reranker > achados[1].nota_reranker > 0
     assert trechos_do_documento("o que significa isso?", trechos) == []  # só palavras vazias: nada do documento
+
+
+def test_resposta_dos_agentes_carimba_motor_e_hash_do_prompt():
+    from worker.evidencia.agentes.analise import PROMPT_SHA256
+
+    eventos = []
+    orq, _, _ = sistema([BOA], eventos=eventos)
+    estado = orq.responder(PERGUNTA)
+    assert estado.resposta.versoes.motor == "agentes"
+    assert estado.resposta.versoes.prompt_sha256 == PROMPT_SHA256[:12]
+    assert eventos[-1].versoes.motor == "agentes"

@@ -15,7 +15,6 @@ from treino.extrator_campos_basico import extrair_campos, extrair_resultados_ped
 from worker.evidencia.verificador_v36 import VerificadorNLI
 from worker.ingestao.scripts.exportar_label_studio import calcular_kappa_cohen, gerar_tarefas_label_studio
 from worker.leitura.anonimizador import anonimizar_texto, dividir_por_processo
-from worker.modelos.inferencia import classificar_documento
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -107,8 +106,6 @@ class TestMLDadosSemana1A3(unittest.TestCase):
         self.assertEqual(campos["numero_processo"], "0001234-56.2026.5.10.0001")
         pedidos = extrair_resultados_pedidos(segs)
         self.assertEqual(pedidos[0].resultado, "procedente")
-        cls = classificar_documento(segs)
-        self.assertEqual(cls.tipo_documento, "sentenca")
 
         # o carregamento do MLflow (alias em-uso, fallback fixado, rollback) é testado em tests/modelos/test_registro.py
 

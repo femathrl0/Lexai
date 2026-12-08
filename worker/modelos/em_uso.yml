@@ -37,3 +37,9 @@ embeddings:
   tipo: hf
   repo: BAAI/bge-m3
   revisao: 5617a9f61b028005a4858fdac845db406aefb181
+# Motor de resposta (worker/motores.py): agentes (B) ou v36 (A). Com o MLflow no ar, vale o alias em-uso de
+# lexai-motor, escolhido pelo portão entre motores e aprovado pelo Felipe (DAG lexai_motor).
+lexai-motor:
+  tipo: motor
+  motor: agentes
+  versao: agentes@2026-12-04

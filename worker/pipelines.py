@@ -10,6 +10,8 @@ from comum.log import registrador
 from contratos import Aviso, Concluido, Erro, Status, Versoes
 
 from .filas import PERGUNTAS
+from .modelos.rastro import Etapa
+from .motores import Motor, MotorAgentes, montar_motor, resolver_motor
 from .publicacao import publicar
 
 log = registrador("worker.pipelines")
@@ -151,15 +153,30 @@ def _orquestrador():
     return _ORQUESTRADOR
 
 
-def responder_pergunta(tarefa_id: str, usuario_id: str, pergunta: str, documento_id: str | None,
-                       redis: Redis | None = None, orquestrador=None) -> None:
-    """Sistema multiagente: Triagem → Pesquisa → Análise → Comunicação → Validação (worker/evidencia/agentes).
+_MOTORES: dict[tuple[str, str], Motor] = {}
 
-    Com `documento_id`, a Pesquisa busca também nos trechos do documento **deste** usuário (#89)."""
+
+def _motor() -> Motor:
+    """O motor em uso (alias em-uso de lexai-motor, fixado ou .env), montado uma vez por (nome, versão)."""
+    escolha = resolver_motor()
+    chave = (escolha.nome, escolha.versao)
+    if chave not in _MOTORES:
+        log.info("motor de resposta", extra={"motor": escolha.nome, "versao": escolha.versao, "origem": escolha.origem})
+        _MOTORES[chave] = montar_motor(escolha)
+    return _MOTORES[chave]
+
+
+def responder_pergunta(tarefa_id: str, usuario_id: str, pergunta: str, documento_id: str | None,
+                       redis: Redis | None = None, orquestrador=None, motor: Motor | None = None) -> None:
+    """A pergunta vai ao motor em uso: `agentes` (Triagem → Pesquisa → Análise → Comunicação → Validação) ou `v36`.
+
+    Com `documento_id`, a Pesquisa busca também nos trechos do documento **deste** usuário (#89).
+    `orquestrador=` (os agentes montados à mão, em testes) continua aceito."""
     from . import trechos_usuario
 
     r = redis or _redis()
-    orq = orquestrador if orquestrador is not None else _orquestrador()
+    if motor is None:
+        motor = MotorAgentes(orquestrador) if orquestrador is not None else _motor()
 
     def pub(evento):
         publicar(r, tarefa_id, evento, fila=PERGUNTAS)
@@ -168,20 +185,39 @@ def responder_pergunta(tarefa_id: str, usuario_id: str, pergunta: str, documento
     if documento_id and documento is None:
         pub(Aviso(categoria="incerteza", texto="Não encontrei mais o documento que você enviou (a sessão pode ter "
                   "expirado). Respondo com a lei e a jurisprudência; envie o documento de novo para perguntar sobre ele."))
-    orq.publicar = pub
+    motor.publicar = pub
     try:
-        estado = orq.responder(pergunta, tarefa_id=tarefa_id, documento=documento)
+        resultado = motor.responder(pergunta, tarefa_id=tarefa_id, documento=documento)
     except Exception:
         ultima = ultima_tentativa()
-        log.exception("falha na pergunta", extra={"tarefa": tarefa_id, "ultima_tentativa": ultima})
+        log.exception("falha na pergunta", extra={"tarefa": tarefa_id, "ultima_tentativa": ultima, "motor": motor.nome})
         if ultima:  # sem este evento o app ficaria esperando a resposta para sempre
             pub(Erro(mensagem="Não consegui responder a sua pergunta agora.",
                      o_que_fazer="Tente de novo daqui a alguns minutos."))
         raise
-    from .modelos.monitoramento import registrar_validacao
-    from .modelos.registro import em_uso
+    if motor.nome == "agentes":
+        from .modelos.monitoramento import registrar_validacao
+        from .modelos.registro import em_uso
 
-    registrar_validacao(tarefa_id, estado, em_uso()["verificador_nli"].rotulo)
+        registrar_validacao(tarefa_id, resultado, em_uso()["verificador_nli"].rotulo)
+    try:  # depois da resposta publicada: o rastro nunca atrasa nem derruba a pessoa
+        registrar_rastro(tarefa_id, motor.etapas(resultado), motor.nome, motor.versao)
+    except Exception:  # noqa: BLE001
+        log.warning("rastro da resposta não gerado", extra={"tarefa": tarefa_id})
+
+
+def registrar_rastro(tarefa_id: str, etapas: list[Etapa], motor: str, versao: str) -> None:
+    """Trace no MLflow + resumo numérico no JSONL de monitoramento. Nunca levanta."""
+    from .modelos import monitoramento, rastro
+
+    try:
+        rastro.enviar_mlflow(etapas, motor=motor, versao=versao, tarefa_id=tarefa_id)
+    except Exception:  # noqa: BLE001
+        log.warning("trace não enviado", extra={"tarefa": tarefa_id})
+    try:
+        monitoramento.registrar_resposta(tarefa_id, rastro.resumo_resposta(etapas, motor=motor, versao=versao))
+    except Exception:  # noqa: BLE001
+        log.warning("resumo da resposta não registrado", extra={"tarefa": tarefa_id})
 
 
 def ingerir_lote(tarefa_id: str, lote: str = "recorte-demo", redis: Redis | None = None, ingerir=None) -> None:

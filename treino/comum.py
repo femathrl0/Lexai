@@ -76,6 +76,22 @@ def iniciar_mlflow(experimento: str):
     return mlflow
 
 
+def registrar_execucao(*, experimento: str, nome: str, parametros: dict[str, Any], metricas: dict[str, Any],
+                       tags: dict[str, str], artefatos: list[Path] | tuple[Path, ...] = ()) -> str:
+    """Uma execução no MLflow (o do Compose, ou o SQLite local se ele estiver fora do ar). Devolve o run_id.
+
+    Métricas `None` (não medidas) ficam de fora: no MLflow, ausente é diferente de zero."""
+    mlflow = iniciar_mlflow(experimento)
+    with mlflow.start_run(run_name=nome) as run:
+        mlflow.set_tags(tags)
+        mlflow.log_params({k: str(v) for k, v in parametros.items()})
+        mlflow.log_metrics({k: float(v) for k, v in metricas.items() if isinstance(v, int | float)})
+        for art in artefatos:
+            if Path(art).exists():
+                mlflow.log_artifact(str(art))
+        return run.info.run_id
+
+
 def tags_padrao(**extra: str) -> dict[str, str]:
     tags = {"git_commit": commit_atual(), "cargo": "eng-ml", **{f"maquina.{k}": v for k, v in maquina().items()}}
     tags.update(extra)

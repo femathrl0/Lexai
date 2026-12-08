@@ -72,6 +72,12 @@ def registrar_validacao(tarefa_id: str, estado, versao_nli: str) -> None:
                       "aprovada" if j.get("aprovada") else "reprovada")
 
 
+def registrar_resposta(tarefa_id: str, resumo: dict) -> None:
+    """O resumo numérico de uma resposta (worker/modelos/rastro.resumo_resposta), para deriva e painel."""
+    campos = {k: v for k, v in resumo.items() if k != "versao"}
+    registrar("resposta", str(resumo.get("versao", "?")), None, bool(resumo.get("sem_fonte")), tarefa_id, None, **campos)
+
+
 def ler(desde: str | None = None) -> list[dict]:
     d = diretorio()
     linhas = []

@@ -3271,6 +3271,7 @@ backend = [
 dev = [
     { name = "fakeredis" },
     { name = "httpx" },
+    { name = "mlflow-skinny" },
     { name = "mypy" },
     { name = "pandera" },
     { name = "pillow" },
@@ -3313,6 +3314,7 @@ ocr = [
 treino = [
     { name = "dvc" },
     { name = "evidently" },
+    { name = "httpx" },
     { name = "label-studio-sdk" },
     { name = "mlflow" },
     { name = "pandera" },
@@ -3370,6 +3372,7 @@ backend = [
 dev = [
     { name = "fakeredis", specifier = ">=2.23" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "mlflow-skinny", specifier = ">=3.18,<4" },
     { name = "mypy", specifier = ">=1.11" },
     { name = "pandera", specifier = ">=0.20" },
     { name = "pillow", specifier = ">=10.0" },
@@ -3412,6 +3415,7 @@ ocr = [
 treino = [
     { name = "dvc", specifier = ">=3.50" },
     { name = "evidently", specifier = ">=0.4" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "label-studio-sdk", specifier = ">=1.0" },
     { name = "mlflow", specifier = ">=3.18,<4" },
     { name = "pandera", specifier = ">=0.20" },

@@ -73,3 +73,60 @@ def test_falha_na_ingestao_publica_erro_e_nao_muda_a_versao_em_uso():
 
     eventos = _eventos(r, "t-err", rodar)
     assert isinstance(eventos[-1], Erro) and "a versão em uso não mudou" in eventos[-1].o_que_fazer
+
+
+def test_cli_ingerir_grava_o_resultado(tmp_path, monkeypatch):
+    import json
+
+    import worker.ingestao.corpus_juridico as cj
+
+    r = Regressao(versao="v9", recall_candidata=0.9, recall_em_uso=0.8, por_tipo={"lei": 3, "sumula": 1})
+    monkeypatch.setattr(cj, "ingerir", lambda lote, device=None: r)
+    saida = tmp_path / "ingestao.json"
+    cj.main(["ingerir", "--saida", str(saida)])
+    d = json.loads(saida.read_text())
+    assert d == {"versao": "v9", "recall_candidata": 0.9, "recall_em_uso": 0.8, "aprovada": True,
+                 "por_tipo": {"lei": 3, "sumula": 1}}
+
+
+def test_cli_regressao_de_versao_existente(tmp_path, monkeypatch):
+    import contextlib
+    import json
+
+    import worker.ingestao.corpus_juridico as cj
+
+    monkeypatch.setattr(cj, "conectar", lambda *a, **k: contextlib.nullcontext(object()))
+    monkeypatch.setattr(cj, "regressao", lambda c, versao, device=None: Regressao(versao, 0.5, 0.8, {"lei": 1}))
+    cj.main(["regressao", "v3", "--saida", str(tmp_path / "r.json")])
+    d = json.loads((tmp_path / "r.json").read_text())
+    assert d["versao"] == "v3" and d["aprovada"] is False
+
+
+def test_cli_promover_registra_no_mlflow(monkeypatch):
+    import contextlib
+
+    import worker.ingestao.corpus_juridico as cj
+
+    chamadas = {}
+    monkeypatch.setattr(cj, "conectar", lambda *a, **k: contextlib.nullcontext(object()))
+    monkeypatch.setattr(cj, "promover", lambda c, v, por: chamadas.update(promovido=(v, por)))
+    monkeypatch.setattr("treino.comum.registrar_execucao", lambda **kw: chamadas.update(mlflow=kw) or "run1")
+    cj.main(["promover", "v3", "--aprovado-por", "Laysa"])
+    assert chamadas["promovido"] == ("v3", "Laysa")
+    assert chamadas["mlflow"]["experimento"] == "lexai-corpus" and chamadas["mlflow"]["parametros"]["versao"] == "v3"
+
+
+def test_cli_promover_nao_falha_se_o_mlflow_cair(monkeypatch, capsys):
+    import contextlib
+
+    import worker.ingestao.corpus_juridico as cj
+
+    monkeypatch.setattr(cj, "conectar", lambda *a, **k: contextlib.nullcontext(object()))
+    monkeypatch.setattr(cj, "promover", lambda c, v, por: None)
+
+    def cai(**kw):
+        raise ConnectionError("mlflow fora")
+
+    monkeypatch.setattr("treino.comum.registrar_execucao", cai)
+    cj.main(["promover", "v3", "--aprovado-por", "Laysa"])
+    assert "v3 em uso" in capsys.readouterr().out

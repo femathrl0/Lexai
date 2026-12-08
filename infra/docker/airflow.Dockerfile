@@ -18,5 +18,8 @@ COPY --chown=airflow:0 . /opt/lexai/app
 ARG LEXAI_GIT_COMMIT=desconhecido
 ENV LEXAI_GIT_COMMIT=${LEXAI_GIT_COMMIT}
 RUN /opt/lexai-venv/bin/dvc config --local core.no_scm true
+# dados/output fica fora da imagem (.dockerignore) e recebe um volume: criada aqui pelo usuário airflow, o volume novo
+# herda essa posse. Sem isso o volume nasce do root e as tarefas não gravam (achado no teste a seco de 04/12).
+RUN mkdir -p /opt/lexai/app/dados/output/airflow
 COPY --chown=airflow:0 infra/docker/airflow_entrada.py /opt/airflow/airflow_entrada.py
 ENTRYPOINT ["/usr/bin/dumb-init", "--", "python", "/opt/airflow/airflow_entrada.py"]

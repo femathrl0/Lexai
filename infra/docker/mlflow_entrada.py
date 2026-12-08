@@ -28,6 +28,11 @@ if "mlflow" not in [b["Name"] for b in s3.list_buckets().get("Buckets", [])]:
     s3.create_bucket(Bucket="mlflow")
 
 uri = f"postgresql+psycopg2://{pg['user']}:{pg['password']}@{pg['host']}:5432/mlflow"
-os.execvp("mlflow", ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", uri,
-                     "--artifacts-destination", "s3://mlflow", "--serve-artifacts",
-                     "--allowed-hosts", os.environ.get("MLFLOW_HOSTS", "localhost:*,127.0.0.1:*,mlflow:*")])
+args = ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", uri,
+        "--artifacts-destination", "s3://mlflow", "--serve-artifacts",
+        "--allowed-hosts", os.environ.get("MLFLOW_HOSTS", "localhost:*,127.0.0.1:*,mlflow:*")]
+# Produção: o Caddy publica o MLflow em /mlflow. Com o prefixo, UI, API e /health passam todos para /mlflow/...,
+# e os clientes usam MLFLOW_TRACKING_URI=http://mlflow:5000/mlflow (testado com a imagem v3.18.0 em 06/12).
+if prefixo := os.environ.get("MLFLOW_PREFIXO"):
+    args += ["--static-prefix", prefixo]
+os.execvp("mlflow", args)

@@ -64,7 +64,7 @@ Seguindo o mapeamento de [`docs/legado/MIGRACAO.md`](legado/MIGRACAO.md):
   - Schema (`avaliacao/pares_ouro/schema_nli.json`), 18 pares semente em `avaliacao/pares_ouro/nli_seed_curadoria.jsonl` (marcados como `rascunho_aguardando_curadoria`) e `avaliacao/benchmark_verificador.py`.
 - **Treino, Registro e Monitoramento**:
   - Scripts de treino em `treino/{comum.py,baseline_tfidf.py,bertimbau_lora.py,extrator_campos.py}`.
-  - Registro/carregamento no MLflow com alias `em-uso` em `worker/modelos/{registro.py,inferencia.py}`.
+  - Registro/carregamento no MLflow com alias `em-uso` em `worker/modelos/registro.py` (o `inferencia.py` foi removido em 04/12: o comportamento vive em `worker/documento.py`).
   - Monitoramento de deriva com Evidently (fallback PSI) e fila de aprendizado ativo em `avaliacao/monitoramento_deriva.py`.
 
 ### Bloco 4 — Produto, LGPD, Catálogos RF05/RF08, OCR e Frontend

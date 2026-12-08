@@ -1,7 +1,9 @@
-# Produção portátil (host ainda indefinido, decisão 0012): tudo em contêiner, menos a LLM, que roda no Ollama de um
-# host com GPU (OLLAMA_HOST) ou no profile "ollama" abaixo. Uso:
-#   cp .env.example .env.prod   # preencher; LEXAI_AMBIENTE=producao, DOMINIO=lexai.seu-dominio
+# Produção (desenho do MLOps, F6): tudo em contêiner num servidor só, com a LLM por API (só texto mascarado sai,
+# decisão 0019). O Caddy publica o app em /, o MLflow em /mlflow (autenticação básica) e o Airflow em /airflow (login
+# do próprio Airflow). Uso:
+#   cp infra/.env.prod.exemplo .env.prod   # preencher; os segredos ficam só no servidor
 #   docker compose -f infra/docker-compose.prod.yml --env-file .env.prod up -d
+# Memória (desenho, seção F6): worker 6g, Airflow 2g, MLflow 1g, Postgres 1g; o servidor precisa de pelo menos 12 GB.
 # Imagens: ghcr.io/femathrl0/lexai-<serviço>:<tag> (workflow imagens.yml) ou build local com --build.
 name: lexai
 
@@ -14,7 +16,7 @@ x-ambiente: &ambiente
   MINIO_ROOT_USER: ${MINIO_ROOT_USER:-lexai}
   MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
   MINIO_BUCKET_ENTRADA: ${MINIO_BUCKET_ENTRADA:-entrada}
-  MLFLOW_TRACKING_URI: http://mlflow:5000
+  MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow  # o MLflow roda com --static-prefix /mlflow (ver o serviço)
   RQ_TIMEOUT: ${RQ_TIMEOUT:-900}
   SEGREDO_SESSAO: ${SEGREDO_SESSAO:?}
   UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-20}
@@ -25,7 +27,12 @@ services:
     image: ghcr.io/femathrl0/lexai-frontend:${LEXAI_TAG:-latest}
     build: { context: .., dockerfile: infra/docker/frontend.Dockerfile }
     restart: unless-stopped
-    environment: { DOMINIO: "${DOMINIO:-:80}" }
+    environment:
+      DOMINIO: "${DOMINIO:-:80}"
+      # /mlflow/* atrás de basic_auth. O hash sai de `docker run --rm caddy:2.8-alpine caddy hash-password`; no
+      # .env.prod, entre aspas simples (o hash tem "$" e o Compose interpolaria).
+      PAINEL_USUARIO: "${PAINEL_USUARIO:-lexai}"
+      PAINEL_SENHA_HASH: "${PAINEL_SENHA_HASH:?Configure PAINEL_SENHA_HASH (caddy hash-password)}"
     ports: ["${PORTA_HTTP:-80}:80", "${PORTA_HTTPS:-443}:443"]
     volumes: [caddy_data:/data, caddy_config:/config]
     depends_on: { backend: { condition: service_healthy } }
@@ -56,8 +63,14 @@ services:
     restart: unless-stopped
     environment:
       <<: *ambiente
-      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
-      LLM_MODELO: ${LLM_MODELO:-qwen3:8b}
+      # LLM por API compatível com OpenAI (worker/evidencia/agentes/llm.py): o mesmo qwen3-8b do M4, sem GPU no
+      # servidor. Só a pergunta já mascarada pela Triagem chega aqui (DecisaoTriagem.pergunta_sanitizada).
+      LLM_BACKEND: ${LLM_BACKEND:-api}
+      LLM_API_URL: ${LLM_API_URL:-https://openrouter.ai/api/v1}
+      LLM_API_MODELO: ${LLM_API_MODELO:-qwen/qwen3-8b:free}
+      LLM_API_CHAVE: ${LLM_API_CHAVE:?Configure LLM_API_CHAVE}
+      # Reserva da chave de motor: o alias em-uso de lexai-motor no MLflow vem antes (worker/motores.py)
+      LEXAI_MOTOR: ${LEXAI_MOTOR:-agentes}
       BUSCADOR: ${BUSCADOR:-local}
       DISPOSITIVO: ${DISPOSITIVO:-cpu}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
@@ -68,15 +81,9 @@ services:
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
     stop_grace_period: 15m  # o RQ termina a tarefa em andamento antes de sair (SIGTERM = parada morna)
-    # encoders (BGE-M3, reranker, NLI) ~7,4 GB no pico; a LLM fica fora deste contêiner
-    deploy: { resources: { limits: { memory: 10g } } }
-
-  ollama:  # opcional: `--profile ollama` quando a LLM roda no mesmo host (com GPU, ver docs/deploy.md)
-    image: ollama/ollama:0.12.6
-    profiles: [ollama]
-    restart: unless-stopped
-    volumes: [ollama:/root/.ollama]
-    healthcheck: { test: ["CMD", "ollama", "list"], interval: 15s, retries: 20 }
+    # encoders (BGE-M3, reranker, NLI) em CPU; a LLM fica fora (API). O desenho estima ~6 GB; o pico medido no M4
+    # foi ~7,4 GB (memoria_latencia_m4.md), então WORKER_MEMORIA sobe se o servidor tiver folga.
+    deploy: { resources: { limits: { memory: "${WORKER_MEMORIA:-6g}" } } }
 
   postgres:
     image: pgvector/pgvector:0.8.0-pg16
@@ -125,12 +132,61 @@ services:
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-lexai}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
-    ports: ["127.0.0.1:15000:5000"]  # só pelo túnel SSH: o registro não fica exposto na internet
+      MLFLOW_PREFIXO: /mlflow  # UI e API em /mlflow/..., atrás do Caddy com basic_auth
+      MLFLOW_HOSTS: "localhost:*,127.0.0.1:*,mlflow:*,${DOMINIO_HOST:-localhost}"
+    ports: ["127.0.0.1:15000:5000"]  # túnel SSH: http://127.0.0.1:15000/mlflow
     depends_on: { postgres: { condition: service_healthy }, minio: { condition: service_healthy } }
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/mlflow/health')"]
       interval: 15s
       retries: 20
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  airflow:
+    # `airflow standalone` (api-server, scheduler, dag-processor e triggerer num processo, LocalExecutor): o tamanho
+    # certo para um servidor só (infra/docker/airflow_entrada.py). Fica atrás do Caddy em /airflow com o login do
+    # próprio Airflow; o basic_auth do Caddy não serve aqui porque a UI do Airflow 3 manda o próprio
+    # "Authorization: Bearer" (JWT) e o Caddy o recusaria.
+    image: ghcr.io/femathrl0/lexai-airflow:${LEXAI_TAG:-latest}
+    build: { context: .., dockerfile: infra/docker/airflow.Dockerfile }
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lexai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-lexai}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lexai}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-lexai}
+      MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-lexai}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_BUCKET_ENTRADA: ${MINIO_BUCKET_ENTRADA:-entrada}
+      PRAZO_GUARDA_DIAS: ${PRAZO_GUARDA_DIAS:-30}
+      LEXAI_PREVISOES_DIR: /opt/lexai/app/dados/output/previsoes
+      # As avaliações do lexai_motor chamam os motores com a mesma LLM por API do worker
+      LLM_BACKEND: ${LLM_BACKEND:-api}
+      LLM_API_URL: ${LLM_API_URL:-https://openrouter.ai/api/v1}
+      LLM_API_MODELO: ${LLM_API_MODELO:-qwen/qwen3-8b:free}
+      LLM_API_CHAVE: ${LLM_API_CHAVE:?}
+      # Smoke test pós-promoção (treino/smoke.py) pela rede interna, sem passar pelo Caddy
+      LEXAI_SMOKE_USUARIO: ${LEXAI_SMOKE_USUARIO:-}
+      LEXAI_SMOKE_SENHA: ${LEXAI_SMOKE_SENHA:-}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-lexai}:${POSTGRES_PASSWORD:?}@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin  # usuário:papel; a senha é gerada no 1º início (log)
+      AIRFLOW__API__PORT: 8080
+      AIRFLOW__API__BASE_URL: ${URL_PUBLICA:-http://localhost}/airflow
+    ports: ["127.0.0.1:18080:8080"]  # túnel SSH: http://127.0.0.1:18080/airflow
+    volumes: [previsoes:/opt/lexai/app/dados/output, airflow_logs:/opt/airflow/logs]
+    depends_on: { postgres: { condition: service_healthy }, mlflow: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/airflow/api/v2/monitor/health"]
+      interval: 30s
+      retries: 20
+      start_period: 120s
+    # O desenho reserva ~2 GB; as avaliações do lexai_motor carregam os encoders em CPU e pedem mais. Nesse caso,
+    # suba AIRFLOW_MEMORIA e pare o worker durante a rodada (mesma regra do M4).
+    deploy: { resources: { limits: { memory: "${AIRFLOW_MEMORIA:-2g}" } } }
 
 volumes:
   postgres_data:
@@ -138,6 +194,6 @@ volumes:
   minio_data:
   modelos:
   previsoes:
-  ollama:
+  airflow_logs:
   caddy_data:
   caddy_config:
