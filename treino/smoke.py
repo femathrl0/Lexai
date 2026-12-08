@@ -41,7 +41,12 @@ def smoke(api: str, usuario: str, senha: str, pergunta: str, timeout: float = 36
         r = c.post(f"{api}/auth/login", json={"email": usuario, "senha": senha})
         if r.status_code != 200:
             return False, "login recusado" if r.status_code in (401, 403) else f"login HTTP {r.status_code}"
-        cab = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        # O login só grava o cookie de sessão. Ele é Secure e o smoke fala HTTP pela rede interna, então o cliente não
+        # o reenviaria sozinho: o mesmo token vai como Bearer, que o backend também aceita.
+        token = r.cookies.get("lexai_sessao")
+        if not token:
+            return False, "login sem cookie de sessão"
+        cab = {"Authorization": f"Bearer {token}"}
         r = c.post(f"{api}/tarefas/perguntas", json={"pergunta": pergunta}, headers=cab)
         if r.status_code != 200:
             return False, f"pergunta HTTP {r.status_code}"

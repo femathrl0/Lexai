@@ -20,7 +20,11 @@ def _cliente(eventos=(FRASE, CONCLUIDO), login=200, vistos=None):
         if vistos is not None:
             vistos.append((req.method, req.url.path, req.headers.get("authorization")))
         if req.url.path == "/auth/login":
-            return httpx.Response(login, json={"access_token": "tok"} if login == 200 else {"detail": "não"})
+            # Desde o #142 o login só grava o cookie de sessão (HttpOnly e Secure em produção), sem token no corpo.
+            if login != 200:
+                return httpx.Response(login, json={"detail": "não"})
+            return httpx.Response(200, json={"conta_id": "c1", "expira_em": "2026-12-08T15:00:00+00:00"},
+                                  headers={"set-cookie": "lexai_sessao=tok; HttpOnly; Secure; Path=/; SameSite=lax"})
         if req.url.path == "/tarefas/perguntas":
             return httpx.Response(200, json={"tarefa_id": "t1"})
         if req.url.path == "/tarefas/t1/eventos":
@@ -82,3 +86,11 @@ def test_cli_sem_credenciais_falha(monkeypatch):
     with pytest.raises(SystemExit) as e:
         main(["--api", "http://api", "--pergunta-demo", "q_test_01"])
     assert e.value.code not in (0, None)
+
+
+def test_login_sem_cookie_reprova_sem_estourar():
+    def handler(req):
+        return httpx.Response(200, json={"conta_id": "c1"}) if req.url.path == "/auth/login" else httpx.Response(404)
+
+    cliente = httpx.Client(transport=httpx.MockTransport(handler))
+    assert smoke("http://api", "u", "s", "p", cliente=cliente) == (False, "login sem cookie de sessão")
