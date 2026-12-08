@@ -42,7 +42,7 @@ if config.cors_origens:
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 
 AVISO_FIXO = (
-    "O Lexai explica o que o documento diz; não substitui advogado, Defensoria Pública ou o setor de atermação."
+    "O Lexai explica o que o documento diz; não substitui advogado, Defensoria Pública, sindicato ou o setor de atermação."
 )
 
 _LIMITADOR_LOGIN = auth.LimitadorLogin(max_tentativas=config.max_tentativas_login)

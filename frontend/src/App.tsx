@@ -534,7 +534,7 @@ function ChatSidebar({
               </button>
             </div>
           </form>
-          <p className="ai-note">Não substitui advogado, Defensoria Pública ou setor de atermação.</p>
+          <p className="ai-note">Não substitui advogado, Defensoria Pública, sindicato ou o setor de atermação.</p>
         </div>
       </aside>
     </>
@@ -677,7 +677,7 @@ function Dashboard({
         <div className="status-detail">
           <span>Aviso importante</span>
           <p>
-            O LEXAI explica o que o documento diz; não substitui advogado, Defensoria Pública ou o setor de
+            O LEXAI explica o que o documento diz; não substitui advogado, Defensoria Pública, sindicato ou o setor de
             atermação.
           </p>
         </div>
@@ -1062,11 +1062,14 @@ function Glossary({ perguntarNoChat }: { perguntarNoChat: (termo: string) => voi
     ["Recurso ordinário", "Pedido para que o Tribunal reveja uma sentença dada pelo juiz de primeira instância."],
     ["Sentença", "Decisão do juiz que analisa os pedidos feitos no processo."],
     ["Dispositivo", "Parte final da decisão onde o juiz diz exatamente o que foi aceito ou negado."],
+    ["Improcedente", "Pedido recusado pelo juiz."],
+    ["Parcialmente procedente", "Pedido aceito só em parte. Quando a sentença diz “julgo parcialmente procedentes os pedidos”, quer dizer que alguns pedidos foram aceitos e outros negados."],
+    ["Súmula", "Resumo do entendimento firmado por um tribunal (na área trabalhista, em geral o TST) sobre um tema. Orienta os juízes, mas não é lei."],
     ["Trânsito em julgado", "Momento em que não é mais possível apresentar recursos contra uma decisão."],
-    ["Adicional noturno", "Acréscimo pago ao trabalhador urbano que atua entre 22h e 5h (Art. 73 da CLT)."],
-    ["Aviso prévio", "Comunicação antecipada de encerramento do contrato de trabalho sem justa causa."],
+    ["Adicional noturno", "Acréscimo de pelo menos 20% pago ao trabalhador urbano que atua entre 22h e 5h (art. 73 da CLT). No trabalho rural, as regras são outras."],
+    ["Aviso prévio", "Comunicação antecipada do fim do contrato, feita pela empresa ou pelo trabalhador, ou o pagamento que a substitui (aviso prévio indenizado)."],
     ["FGTS", "Depósito mensal feito pelo empregador em uma conta vinculada ao trabalhador."],
-    ["Justiça gratuita", "Isenção de custas processuais para quem não pode pagar sem prejuízo do sustento."],
+    ["Justiça gratuita", "Dispensa de pagar as custas do processo, concedida a quem recebe até 40% do teto do INSS ou comprova que não pode pagá-las (art. 790, §§ 3º e 4º, da CLT)."],
   ];
   const filtrados = terms.filter(
     ([n, d]) =>
@@ -1146,7 +1149,7 @@ function Help() {
           </div>
           <h2>IA com limites claros</h2>
           <p>
-            O LEXAI oferece informação jurídica acessível, mas não substitui advogado, Defensoria Pública ou o setor de
+            O LEXAI oferece informação jurídica acessível, mas não substitui advogado, Defensoria Pública, sindicato ou o setor de
             atermação.
           </p>
         </section>
@@ -1154,7 +1157,7 @@ function Help() {
       <section className="notice-box">
         <strong>Precisa tomar uma decisão ou existe um prazo em andamento?</strong>
         <p>
-          Converse com sua advogada, seu sindicato ou busque a Defensoria Pública. A ferramenta não recomenda
+          Converse com um advogado, com o sindicato da sua categoria ou com a Defensoria Pública. A ferramenta não recomenda
           estratégias nem toma decisões por você.
         </p>
       </section>
@@ -1449,7 +1452,7 @@ function PublicPage({
                 )}
               </div>
               <p className="mt-4 text-sm text-[#52665d]">
-                O LEXAI explica o que o documento diz; não substitui advogado, Defensoria Pública ou o setor de
+                O LEXAI explica o que o documento diz; não substitui advogado, Defensoria Pública, sindicato ou o setor de
                 atermação.
               </p>
             </div>
@@ -1492,7 +1495,7 @@ function PublicPage({
           </section>
           <aside className="mt-8 rounded-xl border border-[#e0cba5] bg-[#fff8e9] p-5 text-sm leading-6 text-[#65502f]">
             <strong>Informação, não aconselhamento jurídico.</strong> A IA pode cometer erros. O LEXAI não substitui
-            advogado, Defensoria Pública ou o setor de atermação. Confirme prazos e decisões com um profissional.
+            advogado, Defensoria Pública, sindicato ou o setor de atermação. Confirme prazos e decisões com um profissional.
           </aside>
         </main>
       )}
@@ -1821,7 +1824,7 @@ export function App() {
         {content}
         <footer>
           <span>LEXAI · Informação jurídica em linguagem simples</span>
-          <span>Não substitui advogado, Defensoria Pública ou o setor de atermação</span>
+          <span>Não substitui advogado, Defensoria Pública, sindicato ou o setor de atermação</span>
         </footer>
       </div>
       {uploadOpen && (
