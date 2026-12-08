@@ -38,11 +38,22 @@ def dependencias_auth_disponiveis(config: Any) -> bool:
     return bool(getattr(config, "database_url", "").strip())
 
 
+def chave_limite(identificador: str) -> str:
+    return "auth:limite:" + hashlib.sha256(identificador.strip().lower().encode("utf-8")).hexdigest()
+
+
+def verificar_limite(redis, identificador: str, limite: int) -> None:
+    from fastapi import HTTPException
+
+    if int(redis.get(chave_limite(identificador)) or 0) >= limite:
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde alguns minutos.")
+
+
 def limitar_tentativas(redis, identificador: str, *, limite: int = 5, janela: int = 900) -> None:
     """Contador compartilhado entre processos; transação evita perder a expiração."""
     from fastapi import HTTPException
 
-    chave = "auth:limite:" + hashlib.sha256(identificador.strip().lower().encode("utf-8")).hexdigest()
+    chave = chave_limite(identificador)
     with redis.pipeline(transaction=True) as pipe:
         pipe.incr(chave)
         pipe.expire(chave, janela, nx=True)

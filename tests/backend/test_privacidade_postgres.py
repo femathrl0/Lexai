@@ -1,6 +1,6 @@
 """Fluxos reais de #92/#93. Use LEXAI_TEST_DATABASE_URL com um Postgres descartável.
 
-Cada teste cria seu próprio schema; a migração 0003 roda sobre as tabelas de autenticação da 0001.
+Cada teste cria seu próprio schema; as migrações 0003 e 0004 rodam sobre as tabelas de autenticação da 0001.
 Não exige pgvector, porque não executa inferência nem altera os índices jurídicos.
 """
 import importlib.util
@@ -15,7 +15,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import banco, main
+from backend import auth, banco, main, privacidade
 
 pytestmark = pytest.mark.integracao
 
@@ -47,11 +47,12 @@ def ambiente(monkeypatch):
         id text, conta_id uuid REFERENCES contas(id) ON DELETE CASCADE,
         tarefa_id text REFERENCES tarefas(id) ON DELETE CASCADE,
         parte text, texto text, posicao jsonb, expira_em timestamptz)""")
-    spec = importlib.util.spec_from_file_location("privacidade", raiz / "infra/migracoes/versions/0003_privacidade_sessoes.py")
-    migracao = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migracao)
-    monkeypatch.setattr(migracao.op, "execute", conn.execute)
-    migracao.upgrade()
+    for nome in ("0003_privacidade_sessoes", "0004_limpezas_pendentes"):
+        spec = importlib.util.spec_from_file_location(nome, raiz / f"infra/migracoes/versions/{nome}.py")
+        migracao = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migracao)
+        monkeypatch.setattr(migracao.op, "execute", conn.execute)
+        migracao.upgrade()
     redis = fakeredis.FakeRedis()
     anteriores = main.app.dependency_overrides.copy()
     main.app.dependency_overrides.clear()
@@ -95,7 +96,9 @@ def test_cookie_aceite_conta_antiga_e_expiracao(ambiente):
     assert c.post("/auth/login", json=dados).status_code == 400
     assert c.post("/auth/login", json={**dados, "termos_versao": banco.TERMOS_VERSAO}).status_code == 200
     db.execute("UPDATE sessoes SET expira_em = now() - interval '1 second'")
-    assert c.post("/tarefas/perguntas", json={"pergunta": "FGTS?"}).status_code == 401
+    resposta = c.post("/tarefas/perguntas", json={"pergunta": "FGTS?"})
+    assert resposta.status_code == 401
+    assert resposta.headers["X-Lexai-Sessao"] == "expirada"
 
 
 def test_visitantes_isolados_e_sem_guarda(ambiente):
@@ -290,3 +293,130 @@ def test_dono_recebe_replay_sse(ambiente, monkeypatch):
     resposta = c.get(f"/tarefas/{tarefa}/eventos")
     assert resposta.status_code == 200
     assert '"seq":1' in resposta.text and '"tipo":"concluido"' in resposta.text
+
+
+def test_login_correto_nao_consumiu_tentativas_e_zerou_email(ambiente):
+    c, r, _, _ = ambiente
+    cadastrar(c)
+    dados = {"email": "Ana@exemplo.com", "senha": "senha-segura123"}
+    incorreto = {**dados, "senha": "senha-errada"}
+    assert c.post("/auth/login", json=incorreto).status_code == 401
+    email = auth.chave_limite("login:email:ana@exemplo.com")
+    assert r.get(email) == b"1"
+    for _ in range(6):
+        assert c.post("/auth/login", json=dados).status_code == 200
+    assert not r.exists(email)
+    assert r.get(auth.chave_limite("login:ip:testclient")) == b"1"
+    for _ in range(5):
+        assert c.post("/auth/login", json=incorreto).status_code == 401
+    assert c.post("/auth/login", json=incorreto).status_code == 429
+
+
+def test_visitante_nao_expoe_token_e_401_de_permissao_nao_expira_sessao(ambiente):
+    from rq.job import Job
+
+    c, r, _, _ = ambiente
+    assert c.post("/auth/visitante", json={"termos_versao": banco.TERMOS_VERSAO}).status_code == 200
+    token = c.cookies.get(main.COOKIE_SESSAO)
+    resposta = c.delete("/eu")
+    assert resposta.status_code == 401 and "X-Lexai-Sessao" not in resposta.headers
+    tarefa = perguntar(c)
+    kwargs = Job.fetch(tarefa, connection=r).kwargs
+    assert token not in str(kwargs)
+    assert kwargs["usuario_id"] == banco.dono_visitante(token)
+    chave = f"trechos_usuario:{kwargs['usuario_id']}:{tarefa}"
+    r.set(chave, "segredo")
+    assert all(token.encode() not in k for k in r.scan_iter())
+    assert c.post("/auth/logout").status_code == 200
+    assert not r.exists(chave)
+
+
+def test_rollback_preserva_fila_arquivo_e_cache(ambiente, tmp_path):
+    c, r, db, _ = ambiente
+    cadastrar(c)
+    tarefa = perguntar(c)
+    arquivo = tmp_path / "entrada.pdf"
+    arquivo.write_bytes(b"pdf")
+    db.execute("UPDATE tarefas SET entrada_ref = %s, expira_em = now()", (str(arquivo),))
+    with pytest.raises(RuntimeError):
+        with db.transaction():
+            assert privacidade.limpar_tarefas(db)
+            raise RuntimeError("falha antes do commit")
+    assert db.execute("SELECT id FROM tarefas").fetchone() == (tarefa,)
+    assert db.execute("SELECT count(*) FROM limpezas_pendentes").fetchone() == (0,)
+    assert r.exists(f"rq:job:{tarefa}") and not r.exists(f"apagada:{tarefa}")
+    assert arquivo.exists()
+
+
+def test_minio_falha_no_meio_e_expurgo_retoma_so_a_pendencia(ambiente, monkeypatch):
+    c, r, db, _ = ambiente
+    cadastrar(c)
+    tarefas = sorted(perguntar(c) for _ in range(3))
+    db.execute("UPDATE tarefas SET original_chave = id, expira_em = now()")
+    chamadas = []
+
+    def remover(bucket, chave):
+        assert db.execute("SELECT count(*) FROM tarefas").fetchone() == (0,)
+        chamadas.append(chave)
+        if len(chamadas) == 2:
+            raise OSError("MinIO indisponível")
+
+    arm = SimpleNamespace(bucket="teste", cliente=SimpleNamespace(remove_object=remover))
+    monkeypatch.setattr(main, "_armazenamento", lambda: arm)
+    main.limpar_expiradas()
+    assert chamadas == tarefas
+    assert all(r.exists(f"apagada:{t}") for t in tarefas)
+    assert db.execute("SELECT tarefa_id FROM limpezas_pendentes").fetchall() == [(tarefas[1],)]
+    main.limpar_expiradas()
+    assert chamadas == [*tarefas, tarefas[1]]
+    assert db.execute("SELECT count(*) FROM limpezas_pendentes").fetchone() == (0,)
+
+
+def test_logout_revoga_sessao_mesmo_se_rq_falha(ambiente, monkeypatch):
+    from rq.exceptions import InvalidJobOperation
+
+    c, r, db, _ = ambiente
+    cadastrar(c)
+    tarefa = perguntar(c)
+    with monkeypatch.context() as m:
+        def falha(*args):
+            raise InvalidJobOperation("falha no cancelamento")
+        m.setattr(privacidade.Job, "cancel", falha)
+        assert c.post("/auth/logout").status_code == 200
+    assert not c.cookies.get(main.COOKIE_SESSAO)
+    assert db.execute("SELECT count(*) FROM sessoes").fetchone() == (0,)
+    assert db.execute("SELECT tarefa_id FROM limpezas_pendentes").fetchall() == [(tarefa,)]
+    main.limpar_expiradas()
+    assert not r.exists(f"rq:job:{tarefa}")
+    assert db.execute("SELECT count(*) FROM limpezas_pendentes").fetchone() == (0,)
+
+
+def test_exclusao_informa_pendencia_e_repete_no_expurgo(ambiente, monkeypatch):
+    c, _, db, _ = ambiente
+    cadastrar(c)
+    tarefa = perguntar(c)
+    db.execute("UPDATE tarefas SET original_chave = 'original.pdf'")
+    resposta = c.delete("/eu")
+    assert resposta.status_code == 202
+    assert resposta.json()["limpeza_pendente"] is True
+    assert resposta.json()["originais_removidos"] == 0
+    assert not c.cookies.get(main.COOKIE_SESSAO)
+    assert db.execute("SELECT count(*) FROM contas").fetchone() == (0,)
+    assert db.execute("SELECT tarefa_id FROM limpezas_pendentes").fetchall() == [(tarefa,)]
+    removidos = []
+    cliente = SimpleNamespace(remove_object=lambda bucket, chave: removidos.append(chave))
+    monkeypatch.setattr(main, "_armazenamento", lambda: SimpleNamespace(bucket="teste", cliente=cliente))
+    main.limpar_expiradas()
+    assert removidos == ["original.pdf"]
+    assert db.execute("SELECT count(*) FROM limpezas_pendentes").fetchone() == (0,)
+
+
+def test_rede_compartilhada_tem_limites_independentes(ambiente, monkeypatch):
+    c, _, _, _ = ambiente
+    monkeypatch.setattr(main.config, "max_cadastros_ip", 6)
+    monkeypatch.setattr(main.config, "max_visitantes_ip", 2)
+    for i in range(6):
+        assert cadastrar(c, f"pessoa{i}@exemplo.com").status_code == 200
+    assert cadastrar(c).status_code == 429
+    for status in (200, 200, 429):
+        assert c.post("/auth/visitante", json={"termos_versao": banco.TERMOS_VERSAO}).status_code == status

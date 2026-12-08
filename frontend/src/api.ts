@@ -112,7 +112,9 @@ function headersAuth(token: string): HeadersInit {
 
 async function fetchSessao(url: string, init?: RequestInit): Promise<Response> {
   const resposta = await fetch(url, { ...init, credentials: "same-origin" });
-  if (resposta.status === 401) window.dispatchEvent(new Event("lexai:sessao-expirada"));
+  if (resposta.status === 401 && resposta.headers.get("X-Lexai-Sessao") === "expirada") {
+    window.dispatchEvent(new Event("lexai:sessao-expirada"));
+  }
   return resposta;
 }
 
@@ -158,12 +160,13 @@ export async function sairSessao(token: string): Promise<void> {
   if (!r.ok) throw new Error("Não foi possível encerrar a sessão. Tente novamente.");
 }
 
-export async function apagarDadosConta(token: string): Promise<void> {
+export async function apagarDadosConta(token: string): Promise<{ limpezaPendente: boolean }> {
   const r = await fetchSessao("/api/conta/meus-dados", { method: "DELETE", headers: headersAuth(token) });
   if (!r.ok) {
     const dados = await r.json().catch(() => ({}));
     throw new Error(dados.detail ?? "Não foi possível apagar os dados.");
   }
+  return { limpezaPendente: r.status === 202 };
 }
 
 export async function carregarFases(): Promise<FaseCatalogo[]> {

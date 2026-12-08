@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LeitorSSE } from "../.test-build/sse.js";
-import { acompanharSSE, agruparFontes } from "../.test-build/api.js";
+import { acompanharSSE, agruparFontes, apagarDadosConta } from "../.test-build/api.js";
 
 test("SSE mantém chunks incompletos, comentários, CRLF e várias linhas data", () => {
   const leitor = new LeitorSSE();
@@ -68,4 +68,22 @@ test("fontes preservam o trecho literal e vinculam as frases", () => {
     trecho_id: "clt-1", trecho_texto: trecho }));
   assert.deepEqual(agruparFontes(frases)[0].ordens, [0, 1]);
   assert.equal(agruparFontes(frases)[0].trecho_texto, trecho);
+});
+
+
+test("somente o 401 identificado como sessão expirada dispara o aviso", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = globalThis.window;
+  const avisos = [];
+  globalThis.window = { dispatchEvent: (e) => avisos.push(e.type) };
+  try {
+    globalThis.fetch = async () => Response.json({ detail: "Entre na sua conta" }, { status: 401 });
+    await assert.rejects(apagarDadosConta("cookie"), /Entre na sua conta/);
+    assert.deepEqual(avisos, []);
+    globalThis.fetch = async () => new Response("{}", { status: 401, headers: { "X-Lexai-Sessao": "expirada" } });
+    await assert.rejects(apagarDadosConta("cookie"));
+    assert.deepEqual(avisos, ["lexai:sessao-expirada"]);
+    globalThis.fetch = async () => new Response("{}", { status: 202 });
+    assert.equal((await apagarDadosConta("cookie")).limpezaPendente, true);
+  } finally { globalThis.fetch = originalFetch; globalThis.window = originalWindow; }
 });

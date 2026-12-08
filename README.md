@@ -61,7 +61,9 @@ Depois: ler o [guia de anotação](avaliacao/README.md) e anotar dez documentos;
 
 ### Atualização de autenticação e privacidade (#92 e #93)
 
-Aplique `uv run alembic upgrade head` (migração `0003`) antes de atualizar backend e worker juntos. Sessões antigas sem a versão do aviso exigem novo login. Sirva frontend e API pela mesma origem; em produção, use HTTPS e `LEXAI_AMBIENTE=producao` para o cookie Secure. A guarda exige MinIO disponível e chave de cifra configurada. A migração marca resultados antigos sem guarda para o expurgo na partida do backend.
+Aplique `uv run alembic upgrade head` (migração `0004`) antes de atualizar backend e worker juntos. Sessões antigas sem a versão do aviso exigem novo login. Sirva frontend e API pela mesma origem; em produção, use HTTPS e `LEXAI_AMBIENTE=producao` para o cookie Secure. A guarda exige MinIO disponível e chave de cifra configurada. A migração expira as sessões antigas de visitante porque jobs anteriores podiam conter o token. A pessoa pode iniciar uma nova sessão de visitante.
+
+A exclusão grava as referências necessárias em `limpezas_pendentes` na mesma transação que remove os dados do PostgreSQL. Após o commit, o backend limpa a fila, o cache e os arquivos. O expurgo repete operações pendentes a cada 30 segundos. HTTP 202 ao excluir a conta indica que ainda há limpeza externa pendente. Antes de reverter a migração, confira se a tabela está vazia.
 
 Os testes comuns incluem as políticas de aceite, limites e isolamento. Para testar também cadastro, exclusão, expiração, consentimento e replay SSE com banco real, aponte `LEXAI_TEST_DATABASE_URL` para um PostgreSQL de testes e rode `uv run pytest tests/backend/test_privacidade_postgres.py -m integracao -q`. Cada teste usa um schema próprio, removido ao terminar; esse conjunto não exige pgvector. O CI executa esses testes com PostgreSQL 17. A [decisão 0017](docs/decisoes/0017-sessoes-e-privacidade.md) registra o comportamento e os limites.
 

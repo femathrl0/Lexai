@@ -869,7 +869,7 @@ function Dashboard({
                   <div>
                     <strong>{fase.titulo}</strong>
                     {fase.fase && <p className="catalog-source">Fase: {fase.fase}</p>}
-                    {fase.passos ? <ul className="catalog-steps">{fase.passos.map((passo, i) => <li key={i}>
+                    {fase.passos ? <ul className="catalog-steps">{fase.passos.filter((p) => p.texto !== fase.aviso_sumula_425).map((passo, i) => <li key={i}>
                       <p>{passo.texto}</p><span>Fonte: {nomeFonteCatalogo(passo.fonte)}</span>
                     </li>)}</ul> : <p>{fase.resumo}</p>}
                     {!fase.passos && fase.proximos_passos_possiveis && fase.proximos_passos_possiveis.length > 0 && (
@@ -877,7 +877,7 @@ function Dashboard({
                     )}
                     {(fase.exige_advogado || fase.aviso_sumula_425) && (
                       <span className="warning">
-                        {fase.aviso_sumula_425 ?? "Atenção: esta etapa costuma exigir advogado (Súmula 425 do TST)."}
+                        {fase.aviso_sumula_425 ?? "Atenção: esta etapa costuma exigir advogado."} (Súmula 425 do TST)
                       </span>
                     )}
                   </div>
@@ -1600,8 +1600,11 @@ function Profile({
     setMsg(null);
     setApagando(true);
     try {
-      await apagarDadosConta(token);
+      const { limpezaPendente } = await apagarDadosConta(token);
       onApagado();
+      if (limpezaPendente) {
+        window.alert("Conta excluída. A remoção dos dados restantes será retomada automaticamente.");
+      }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Erro ao apagar dados.");
       setApagando(false);

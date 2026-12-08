@@ -60,7 +60,7 @@ def test_limite_usa_redis_compartilhado():
 
 @pytest.mark.parametrize("dono,usuario,permitido", [
     (("ana", "s1"), "rafael", False), (("ana", "s1"), "ana", True),
-    ((None, "s1"), "visitante:s2", False), ((None, "s1"), "visitante:s1", True),
+    ((None, "s1"), "visitante:s2", False), ((None, "s1"), banco.dono_visitante("s1"), True),
     ((None, None), "anonimo", False),
 ])
 def test_dono_nunca_libera_tarefa_sem_identidade(dono, usuario, permitido):
@@ -101,3 +101,31 @@ def test_worker_nao_recria_cache_excluido_ou_expirado():
     r.set("privacidade:t2", str(int((datetime.now(UTC) - timedelta(seconds=1)).timestamp())))
     trechos_usuario.gravar(r, "ana", "t2", doc)
     assert r.get("trechos_usuario:ana:t2") is None
+
+
+def test_origens_com_espacos_e_campos_vazios(cliente, monkeypatch):
+    c, _ = cliente
+    origens = main.origens_permitidas("http://localhost:5173, http://localhost:4173, ,")
+    assert origens == ["http://localhost:5173", "http://localhost:4173"]
+    monkeypatch.setattr(main, "ORIGENS", origens)
+    for origem in origens:
+        assert c.post("/auth/logout", headers={"Origin": origem}).status_code == 200
+    assert c.post("/auth/logout", headers={"Origin": "http://localhost:4174"}).status_code == 403
+
+
+def test_upload_revogado_sem_job_retorna_401():
+    r = fakeredis.FakeRedis()
+    r.set("apagada:t1", "1")
+    with pytest.raises(HTTPException) as erro:
+        main.remover_enfileiramento_revogado(r, "t1")
+    assert erro.value.status_code == 401
+
+
+def test_fases_destacam_apenas_os_passos_da_sumula_425():
+    fases = main.listar_fases()["fases"]
+    avisos = {f["id"]: f["aviso_sumula_425"] for f in fases if f.get("aviso_sumula_425")}
+    assert set(avisos) == {"sentenca", "recurso_ordinario"}
+    for fase in fases:
+        if fase["id"] in avisos:
+            assert any(p["fonte"].get("sumula") == "425" and p["texto"] == avisos[fase["id"]]
+                       for p in fase["passos"])

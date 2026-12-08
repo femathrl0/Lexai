@@ -5,6 +5,7 @@ a função única de acesso a `trechos_usuario` (exige `conta_id`) e "apagar meu
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import uuid
@@ -62,6 +63,11 @@ def _token_valido(token_sessao: str) -> bool:
         return False
 
 
+def dono_visitante(sessao: str) -> str:
+    # UUID aleatório de alta entropia. A fila recebe apenas o identificador derivado.
+    return "visitante:" + hashlib.sha256(sessao.encode("ascii")).hexdigest()
+
+
 def validar_sessao(conn: Any, token_sessao: str) -> str | None:
     if not _token_valido(token_sessao):
         return None
@@ -69,7 +75,7 @@ def validar_sessao(conn: Any, token_sessao: str) -> str | None:
         "SELECT conta_id::text FROM sessoes WHERE id = %s::uuid AND expira_em > now() AND aviso_versao = %s",
         (token_sessao, TERMOS_VERSAO),
     ).fetchone()
-    return (str(row[0]) if row[0] else f"visitante:{token_sessao}") if row else None
+    return (str(row[0]) if row[0] else dono_visitante(str(uuid.UUID(token_sessao)))) if row else None
 
 
 def revogar_sessao(conn: Any, token_sessao: str) -> None:
@@ -116,7 +122,7 @@ def verificar_dono_tarefa(conn: Any, tarefa_id: str, conta_id: str) -> bool:
         return False
     dono, sessao = row
     return (dono is not None and str(dono) == conta_id) or (
-        dono is None and conta_id == f"visitante:{sessao}"
+        dono is None and sessao is not None and conta_id == dono_visitante(sessao)
     )
 
 
@@ -160,17 +166,10 @@ def ler_trechos_usuario(
     ]
 
 
-def apagar_dados_usuario(
-    conn: Any,
-    conta_id: str,
-    *,
-    armazenamento: Any = None,
-) -> dict[str, int]:
-    """Apaga originais no MinIO, trechos, resultados, tarefas, consentimentos, sessões e conta (RNF01)."""
+def apagar_dados_usuario(conn: Any, conta_id: str) -> dict[str, int]:
+    """Exclusão SQL. A limpeza externa fica registrada na mesma transação pelo chamador."""
     if not isinstance(conta_id, str) or not conta_id.strip() or conta_id == "anonimo":
         raise ValueError("conta_id autenticado obrigatório para apagar dados.")
-
-    originais_removidos = armazenamento.apagar_usuario(conta_id) if armazenamento is not None else 0
 
     conn.execute("DELETE FROM trechos_usuario WHERE conta_id = %s::uuid", (conta_id,))
     conn.execute(
@@ -181,4 +180,4 @@ def apagar_dados_usuario(
     conn.execute("DELETE FROM consentimentos WHERE conta_id = %s::uuid", (conta_id,))
     conn.execute("DELETE FROM sessoes WHERE conta_id = %s::uuid", (conta_id,))
     conn.execute("DELETE FROM contas WHERE id = %s::uuid", (conta_id,))
-    return {"originais_removidos": originais_removidos, "conta_removida": 1}
+    return {"conta_removida": 1}

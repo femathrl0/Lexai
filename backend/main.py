@@ -56,19 +56,29 @@ async def ciclo(_app: FastAPI):
 app = FastAPI(title="Lexai", version="0.2.0", lifespan=ciclo)
 
 
+def origens_permitidas(valor: str) -> list[str]:
+    return [origem.strip() for origem in valor.split(",") if origem.strip()]
+
+
+ORIGENS = origens_permitidas(config.cors_origens)
+
+
 @app.middleware("http")
 async def proteger_cookie(request: Request, call_next):
     # Cookies de sessão só podem ser usados por formulários/fetch da mesma origem.
     if request.method in {"POST", "DELETE", "PUT", "PATCH"}:
         origem = request.headers.get("origin")
-        permitidas = {str(request.base_url).rstrip("/"), *config.cors_origens.split(",")}
+        permitidas = {str(request.base_url).rstrip("/"), *ORIGENS}
         if request.headers.get("sec-fetch-site") == "cross-site" or (origem and origem not in permitidas):
             return JSONResponse({"detail": "Origem não permitida."}, status_code=403)
     resposta = await call_next(request)
     resposta.headers["Cache-Control"] = "no-store"
     return resposta
-if config.cors_origens:
-    app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in config.cors_origens.split(",")],
+
+
+if ORIGENS:
+    app.add_middleware(CORSMiddleware, allow_origins=ORIGENS, allow_credentials=True,
+                       expose_headers=["X-Lexai-Sessao"],
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 
 AVISO_FIXO = (
@@ -106,8 +116,15 @@ def _armazenamento() -> ArmazenamentoOriginais | None:
 
 def limpar_expiradas():
     with _conectar_db() as conn:
-        privacidade.limpar_tarefas(conn, get_redis(), armazenamento=_armazenamento())
-        conn.execute("DELETE FROM sessoes WHERE expira_em <= now()")
+        with conn.transaction():
+            conn.execute("SELECT id FROM sessoes WHERE expira_em <= now() ORDER BY id FOR UPDATE")
+            privacidade.limpar_tarefas(conn)
+            conn.execute("DELETE FROM sessoes WHERE expira_em <= now()")
+        privacidade.processar_pendencias(conn, get_redis(), _armazenamento)
+
+
+def sessao_expirada():
+    return HTTPException(status_code=401, detail="Sessão inválida ou expirada.", headers={"X-Lexai-Sessao": "expirada"})
 
 
 def usuario_atual(request: Request, authorization: str | None = Header(default=None)) -> str:
@@ -119,7 +136,7 @@ def usuario_atual(request: Request, authorization: str | None = Header(default=N
     with _conectar_db() as conn:
         conta_id = banco.validar_sessao(conn, token)
     if not conta_id:
-        raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.")
+        raise sessao_expirada()
     request.state.sessao_id = token
     return conta_id
 
@@ -170,7 +187,7 @@ def termos():
 @app.post("/auth/visitante")
 def visitante(aceite: Aceite, response: Response, request: Request, redis: Redis = Depends(get_redis)):
     exigir_aceite(aceite.termos_versao)
-    auth.limitar_tentativas(redis, f"visitante:{request.client.host}", limite=30)
+    auth.limitar_tentativas(redis, f"visitante:{request.client.host}", limite=config.max_visitantes_ip, janela=60)
     if not config.database_url.strip():
         raise HTTPException(status_code=503, detail="Banco de dados não configurado para sessões.")
     with _conectar_db() as conn:
@@ -232,7 +249,7 @@ def ready(redis: Redis = Depends(get_redis)) -> JSONResponse:
 @app.post("/auth/registrar")
 def registrar(cred: Cadastro, response: Response, request: Request, redis: Redis = Depends(get_redis)) -> dict:
     exigir_aceite(cred.termos_versao)
-    auth.limitar_tentativas(redis, f"cadastro:{request.client.host}", limite=config.max_tentativas_login)
+    auth.limitar_tentativas(redis, f"cadastro:{request.client.host}", limite=config.max_cadastros_ip, janela=60)
     if not config.database_url.strip():
         raise HTTPException(status_code=503, detail="Banco de dados não configurado para contas.")
     from psycopg.errors import UniqueViolation
@@ -253,12 +270,17 @@ def registrar(cred: Cadastro, response: Response, request: Request, redis: Redis
 def login(cred: Cadastro, response: Response, request: Request, redis: Redis = Depends(get_redis)) -> dict:
     if not config.database_url.strip():
         raise HTTPException(status_code=503, detail="Banco de dados não configurado para contas.")
-    auth.limitar_tentativas(redis, f"login:ip:{request.client.host}", limite=config.max_tentativas_login * 5)
-    auth.limitar_tentativas(redis, f"login:email:{cred.email}", limite=config.max_tentativas_login)
+    ip = f"login:ip:{request.client.host}"
+    email = f"login:email:{cred.email.strip().lower()}"
+    auth.verificar_limite(redis, ip, config.max_falhas_ip)
+    auth.verificar_limite(redis, email, config.max_tentativas_login)
     with _conectar_db() as conn:
         conta_id = banco.autenticar_conta(conn, cred.email, cred.senha)
         if not conta_id:
+            auth.limitar_tentativas(redis, ip, limite=config.max_falhas_ip)
+            auth.limitar_tentativas(redis, email, limite=config.max_tentativas_login)
             raise HTTPException(status_code=401, detail="E-mail ou senha inválidos.")
+        redis.delete(auth.chave_limite(email))
         row = conn.execute("SELECT termos_versao FROM contas WHERE id = %s::uuid", (conta_id,)).fetchone()
         if not row or row[0] != banco.TERMOS_VERSAO:
             exigir_aceite(cred.termos_versao)
@@ -273,12 +295,13 @@ def login(cred: Cadastro, response: Response, request: Request, redis: Redis = D
 def logout(request: Request, response: Response, redis: Redis = Depends(get_redis),
            authorization: str | None = Header(default=None)) -> dict:
     token = auth.extrair_bearer(authorization) or request.cookies.get(COOKIE_SESSAO)
-    if config.database_url.strip() and token:
-        with _conectar_db() as conn, conn.transaction():
-            if banco._token_valido(token):
+    if config.database_url.strip() and token and banco._token_valido(token):
+        with _conectar_db() as conn:
+            with conn.transaction():
                 conn.execute("SELECT id FROM sessoes WHERE id = %s::uuid FOR UPDATE", (token,))
-                privacidade.limpar_tarefas(conn, redis, sessao_id=token)
-            banco.revogar_sessao(conn, token)
+                ids = privacidade.limpar_tarefas(conn, sessao_id=token)
+                banco.revogar_sessao(conn, token)
+            privacidade.processar_pendencias(conn, redis, _armazenamento, ids)
     response.delete_cookie(COOKIE_SESSAO)
     return {"ok": True}
 
@@ -290,13 +313,15 @@ def apagar_meus_dados(response: Response, usuario: str = Depends(usuario_atual),
         raise HTTPException(status_code=401, detail="Autentique-se para apagar seus dados.")
     if not config.database_url.strip():
         raise HTTPException(status_code=503, detail="Banco de dados não configurado.")
-    arm = _armazenamento()
-    with _conectar_db() as conn, conn.transaction():
-        conn.execute("SELECT id FROM contas WHERE id = %s::uuid FOR UPDATE", (usuario,))
-        removidos = privacidade.limpar_tarefas(conn, redis, conta_id=usuario, armazenamento=arm)
-        privacidade.limpar_cache_usuario(redis, usuario)
-        resumo = banco.apagar_dados_usuario(conn, usuario, armazenamento=arm)
-        resumo["originais_removidos"] += removidos["originais_removidos"]
+    with _conectar_db() as conn:
+        with conn.transaction():
+            conn.execute("SELECT id FROM contas WHERE id = %s::uuid FOR UPDATE", (usuario,))
+            conn.execute("SELECT id FROM sessoes WHERE conta_id = %s::uuid ORDER BY id FOR UPDATE", (usuario,))
+            ids = privacidade.limpar_tarefas(conn, conta_id=usuario)
+            resumo = banco.apagar_dados_usuario(conn, usuario)
+        resumo.update(privacidade.processar_pendencias(conn, redis, _armazenamento, ids))
+    if resumo["limpeza_pendente"]:
+        response.status_code = 202
     response.delete_cookie(COOKIE_SESSAO)
     logs.registrar_evento("dados_apagados", conta_id=usuario, **resumo)
     return {"ok": True, **resumo}
@@ -408,7 +433,7 @@ def expira_sessao(conn, request):
     row = conn.execute("SELECT expira_em FROM sessoes WHERE id = %s::uuid AND expira_em > now() FOR KEY SHARE",
                        (request.state.sessao_id,)).fetchone()
     if not row:
-        raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.")
+        raise sessao_expirada()
     expira = row[0]
     request.state.expira_em = expira
     return expira
@@ -425,12 +450,19 @@ def marcar_prazo(redis, tarefa_id, expira):
 
 def remover_enfileiramento_revogado(redis, tarefa_id):
     if redis.exists(f"apagada:{tarefa_id}"):
-        from rq.job import Job
-
-        job = Job.fetch(tarefa_id, connection=redis)
-        job.cancel()
-        job.delete()
+        privacidade.remover_job(redis, tarefa_id)
         raise HTTPException(status_code=401, detail="Sessão encerrada durante o envio.")
+
+
+def consultar(funcao, *args):
+    with _conectar_db() as conn:
+        return funcao(conn, *args)
+
+
+def estado_stream(conn, token, tarefa_id, usuario):
+    if not banco.validar_sessao(conn, token):
+        return "expirada"
+    return "ativa" if banco.verificar_dono_tarefa(conn, tarefa_id, usuario) else "encerrada"
 
 
 @app.get("/tarefas/{tarefa_id}/eventos")
@@ -458,9 +490,8 @@ async def eventos(
         cursores.append(cursor)
     ultima_recebida = max(cursores, default=-1)
     if config.database_url.strip():
-        with _conectar_db() as conn:
-            if not banco.verificar_dono_tarefa(conn, tarefa_id, usuario):
-                raise HTTPException(status_code=403, detail="Sem permissão para acompanhar esta tarefa.")
+        if not await asyncio.to_thread(consultar, banco.verificar_dono_tarefa, tarefa_id, usuario):
+            raise HTTPException(status_code=403, detail="Sem permissão para acompanhar esta tarefa.")
 
     redis = AsyncRedis.from_url(config.redis_url)
     pubsub = redis.pubsub()
@@ -475,8 +506,7 @@ async def eventos(
         enviado = ultima_recebida
         try:
             if config.database_url.strip():
-                with _conectar_db() as conn:
-                    pendentes = banco.ler_resultados_desde(conn, tarefa_id, ultimo_ordem=ultima_recebida)
+                pendentes = await asyncio.to_thread(consultar, banco.ler_resultados_desde, tarefa_id, ultima_recebida)
                 for item in pendentes:
                     seq = int(item.pop("_ordem_banco"))
                     enviado = max(enviado, seq)
@@ -484,11 +514,14 @@ async def eventos(
                     if item.get("tipo") in ("concluido", "erro"):
                         return
             while not await request.is_disconnected():
-                with _conectar_db() as conn:
-                    if not banco.validar_sessao(conn, request.state.sessao_id):
-                        yield 'event: sessao_expirada\ndata: {}\n\n'
-                        break
                 msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                estado = await asyncio.to_thread(consultar, estado_stream, request.state.sessao_id, tarefa_id, usuario)
+                if estado == "expirada":
+                    yield 'event: sessao_expirada\ndata: {}\n\n'
+                    break
+                if estado == "encerrada":
+                    yield 'data: {"tipo":"erro","mensagem":"Tarefa encerrada.","o_que_fazer":"Inicie outra análise."}\n\n'
+                    break
                 if msg is None:
                     await asyncio.sleep(0.05)
                     continue

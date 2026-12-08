@@ -1,4 +1,5 @@
 """Replay, reconexão e a corrida banco/pubsub da issue #87, com PostgreSQL real e fakeredis."""
+import asyncio
 import json
 from types import SimpleNamespace
 
@@ -41,6 +42,12 @@ def test_inscreve_antes_do_snapshot_e_descarta_duplicatas(ambiente, monkeypatch)
     c, _, db, conectar = ambiente
     cadastrar(c)
     tarefa = perguntar(c)
+    def conectar_fora_do_loop():
+        with pytest.raises(RuntimeError, match="no running event loop"):
+            asyncio.get_running_loop()
+        return conectar()
+
+    monkeypatch.setattr(main, "_conectar_db", conectar_fora_do_loop)
     server = fakeredis.FakeServer()
     r = fakeredis.FakeRedis(server=server)
     monkeypatch.setattr(main, "AsyncRedis", SimpleNamespace(from_url=lambda url: AsyncFakeRedis(server=server)))

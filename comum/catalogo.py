@@ -19,11 +19,14 @@ def fases_api(pasta: Path = PASTA) -> dict:
     itens = []
     for tipo, dados in fases["tipos"].items():
         passos = [{"texto": p["texto"], "fonte": dict(p["fonte"])} for p in dados["passos"]]
+        aviso = next((p["texto"] for p in passos if str(p["fonte"].get("sumula")) == "425"), None)
         itens.append({"id": tipo, "tipo_documento": tipo, "fase": dados["fase"],
                       "titulo": dados.get("titulo", tipo.replace("_", " ").capitalize()),
                       "resumo": passos[0]["texto"] if passos else "",
                       "proximos_passos_possiveis": [p["texto"] for p in passos],
                       "passos": passos, "aprovado": bool(fases["aprovado"])})
+        if aviso:
+            itens[-1]["aviso_sumula_425"] = aviso
     return {"versao": fases["versao"], "aprovado": bool(fases["aprovado"]), "fases": itens}
 
 
