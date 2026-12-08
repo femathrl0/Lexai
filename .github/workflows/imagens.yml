@@ -2,6 +2,8 @@ name: Imagens
 
 # Build e push no GHCR a cada push na main (tag = commit curto + latest) e em tags v* (tag = versão).
 # O deploy (deploy.yml) só puxa imagens daqui; nada é construído no servidor.
+# Arquitetura: arm64, porque o servidor é uma instância AWS Graviton (t4g, ARM). O build roda no runner ARM nativo
+# do GitHub (grátis em repositório público), sem emulação. No M4 a imagem é construída localmente (make airflow).
 on:
   push:
     branches: [main]
@@ -14,7 +16,7 @@ permissions:
 
 jobs:
   imagem:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     strategy:
       matrix:
         servico: [backend, worker, frontend, mlflow, airflow]
@@ -36,6 +38,7 @@ jobs:
           context: .
           file: infra/docker/${{ matrix.servico }}.Dockerfile
           push: true
+          platforms: linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: LEXAI_GIT_COMMIT=${{ github.sha }}
