@@ -52,12 +52,12 @@ O ensaio usa `worker/leitura/anonimizador.py`, separadamente do fluxo de trechos
 
 | Documento fictício | Máscaras aplicadas pelo helper | Nomes do gabarito ainda presentes |
 |---|---|---:|
-| Acórdão de gestante | Nenhuma | 2 de 2 |
-| Sentença de jornada noturna | 2 máscaras de pessoa | 2 de 2 |
-| Sentença de justa causa | 2 máscaras de pessoa | 2 de 2 |
-| Sentença de verbas rescisórias | 1 CPF e 2 máscaras de pessoa | 2 de 2 |
+| Acórdão de gestante | 1 processo e 4 ocorrências de nomes | 0 de 2 |
+| Sentença de jornada noturna | 1 processo e 5 ocorrências de nomes | 0 de 2 |
+| Sentença de justa causa | 1 processo e 7 ocorrências de nomes | 0 de 2 |
+| Sentença de verbas rescisórias | 1 processo, 1 CPF e 7 ocorrências de nomes | 0 de 2 |
 
-Há oito nomes conhecidos remanescentes nos quatro textos, mesmo quando o cabeçalho recebeu máscara. O resultado evidencia que o helper isolado não é suficiente para publicar documentos processuais reais. Não é falha de privacidade sobre documentos de usuários: este ensaio contém apenas os quatro textos fictícios do repositório. Também não é uma avaliação completa do mascaramento aplicado aos trechos do pipeline, que tem regras diferentes.
+O primeiro ensaio deixou oito nomes do gabarito no texto. Ao estender o mascaramento às repetições no corpo e aos rótulos de assinatura e recurso, a contagem caiu para zero. As máscaras incluem repetições e empregadores. O [teste dos quatro PDFs](../tests/worker/test_lote_sintetico.py) também verifica os textos extraídos pelo leitor nativo. Nomes sem rótulo, dados indiretos e narrativas de saúde ainda exigem a revisão descrita no [protocolo do acervo](datasheet.md).
 
 O recorte de ementas usa outra política, documentada em `corpus/jurisprudencia/README.md`. Seu relatório histórico registra 1.299 descartes por provável nome próprio, 1.485 por ausência de ementa, 103 por iniciais, 167 por empresa, 24 por duplicidade e um por saúde; registra ainda 14 máscaras de processo. Essas são contagens de uma coleta anterior, não uma nova execução desse filtro nesta entrega.
 

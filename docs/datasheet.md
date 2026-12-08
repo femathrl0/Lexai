@@ -52,7 +52,19 @@ Há mecanismos diferentes, com escopos próprios:
 
 No recorte de 552 documentos, não houve ocorrência desses cinco formatos nos campos examinados; `fonte` e `versao` estão presentes em todos os registros. Isso é evidência de uma checagem limitada, não certificado de anonimização.
 
-O ensaio do helper textual sobre os quatro documentos fictícios manteve os oito nomes esperados pelo gabarito, apesar de algumas máscaras no cabeçalho. Esse resultado é registrado como limitação, não como lote anonimizado aprovado. Ele não mede todo o fluxo de geração de trechos. Nomes repetidos no corpo, endereços sem rótulo, dados de saúde narrativos e entidades não previstas exigem revisão específica antes de qualquer publicação de documentos reais.
+## Primeiro lote de PDFs e precedentes (#8)
+
+O lote disponível contém quatro PDFs sintéticos gerados de textos versionados. O teste [do lote](../tests/worker/test_lote_sintetico.py) recria cada arquivo em pasta temporária, lê os blocos com o leitor nativo e confirma a presença dos oito nomes esperados e dos quatro números de processo antes do mascaramento. Depois, verifica a ausência desses nomes, dos demais nomes rotulados e dos cinco padrões de identificadores em duas saídas, a do anonimizador e a do mascaramento de documento. Os quatro PDFs passaram. O teste usa o gabarito só para conferir os resultados. Não houve coleta de autos reais, OCR de fotos ou validação humana neste lote.
+
+Na [divisão de precedentes](../worker/ingestao/precedentes/chunking.py), só registros buscáveis entram no índice. Uma súmula ou orientação jurisprudencial (OJ) com pelo menos dois itens gera um trecho por item com o preâmbulo repetido. Sem a divisão, entra o enunciado inteiro. O cabeçalho conserva citação, título e item. O limite de 220 tokens orienta a quebra por frases, mantendo inteira uma frase que exceda o limite. Na recuperação, o item aponta para o registro completo. O recorte local da demo é separado desse índice e contém súmulas e ementas, sem OJs. A revisão de vigência do recorte está no [PR #140](https://github.com/femathrl0/Lexai/pull/140).
+
+## Protocolo de anonimização dos lotes (#1)
+
+1. Manter originais e mapeamentos em área restrita fora do Git. Registrar fonte, versão, autorização de uso e quantidade de documentos. Agrupar por processo antes de separar treino, validação e teste.
+2. Ler o documento inteiro antes de dividir o texto. Identificar partes, empregador, testemunhas, representantes e assinaturas pelos rótulos e mascarar as repetições no corpo. Substituir CPF, CNPJ, processo, contatos, endereço rotulado e sinais de saúde. Não publicar o original com uma camada de texto mascarada por cima.
+3. Revisar visualmente cabeçalhos, rodapés, assinaturas, imagens, metadados e trechos livres. Procurar também nomes abreviados, endereço sem rótulo, diagnósticos narrativos e combinações que identifiquem uma pessoa. Se houver resíduo ou dúvida, separar o documento e revisar antes de liberar o lote.
+4. Registrar por lote a versão das regras, quantidades de entrada, descartes, substituições por categoria, resíduos, responsável pela revisão e decisão. Guardar apenas totais na evidência pública. Excluir textos originais, valores detectados e chaves de associação dos logs e relatórios.
+5. Repetir a varredura após qualquer correção, conferir amostras e validar o esquema e a separação por processo. A revisão humana permanece pendente para dados reais. As [contagens do ensaio](evidencias/acervo.json) medem apenas os padrões e o gabarito disponíveis.
 
 Os textos de teste incluem identificadores deliberados. A auditoria encontrou um CPF formatado nas perguntas da demo e 17 ocorrências de formato CNJ nos casos de intenção. Há ainda quatro ocorrências de formato CNJ no texto da CLT e nas duas representações de chunks correspondentes. Um padrão reconhecido não determina sozinho a origem ou o caráter pessoal do dado; não se somam essas representações como casos independentes. Os valores não são reproduzidos no relatório.
 

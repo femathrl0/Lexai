@@ -6,6 +6,7 @@ Não exige pgvector, porque não executa inferência nem altera os índices jur�
 import importlib.util
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -181,7 +182,8 @@ def test_so_duplicidade_retorna_conta_ja_cadastrada(ambiente, monkeypatch):
         cadastrar(c, "outra@exemplo.com")
 
 
-def test_logout_preserva_documento_guardado_e_exclusao_remove_original(ambiente, monkeypatch, tmp_path):
+@pytest.mark.parametrize("motivo", ["conta", "prazo"])
+def test_logout_preserva_documento_guardado_e_exclusao_remove_original(ambiente, monkeypatch, tmp_path, motivo):
     from backend.armazenamento import ArmazenamentoOriginais
 
     class Minio:
@@ -217,9 +219,49 @@ def test_logout_preserva_documento_guardado_e_exclusao_remove_original(ambiente,
     c.post("/auth/logout")
     assert db.execute("SELECT count(*) FROM tarefas").fetchone()[0] == 1
     assert minio.objetos
+    if motivo == "prazo":
+        main.limpar_expiradas()
+        assert minio.objetos
+        assert db.execute("SELECT t.expira_em = c.prazo_exclusao FROM tarefas t "
+                          "JOIN consentimentos c ON c.tarefa_id = t.id").fetchone() == (True,)
+        db.execute("UPDATE tarefas SET expira_em = now() - interval '1 second' WHERE id = %s", (tarefa,))
+        main.limpar_expiradas()
+        assert not minio.objetos and not entrada.exists()
+        assert not r.exists(f"rq:job:{tarefa}")
+        assert db.execute("SELECT count(*) FROM tarefas").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM consentimentos").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM contas").fetchone() == (1,)
+        return
     c.post("/auth/login", json={"email": "ana@exemplo.com", "senha": "senha-segura123"})
     assert c.delete("/eu").json()["originais_removidos"] == 1
     assert not minio.objetos
+
+
+def test_duas_contas_simultaneas_isolam_trechos_chat_replay_e_exclusao(ambiente, monkeypatch):
+    from fakeredis.aioredis import FakeRedis
+
+    ana, _, db, _ = ambiente
+    bia = TestClient(main.app)
+    clientes = [ana, bia]
+    donos = [cadastrar(c, email).json()["conta_id"]
+             for c, email in zip(clientes, ["ana@exemplo.com", "bia@exemplo.com"], strict=True)]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tarefas = list(pool.map(perguntar, clientes))
+    monkeypatch.setattr(main, "AsyncRedis", SimpleNamespace(from_url=lambda url: FakeRedis()))
+    for i, tarefa in enumerate(tarefas):
+        db.execute("INSERT INTO trechos_usuario (id, conta_id, tarefa_id, texto) VALUES (%s, %s, %s, %s)",
+                   (str(i), donos[i], tarefa, f"restrito-{i}"))
+        db.execute("INSERT INTO resultados (tarefa_id, ordem, evento) VALUES (%s, 1, %s::jsonb)",
+                   (tarefa, '{"tipo":"concluido","versoes":{}}'))
+    for i, cliente in enumerate(clientes):
+        outra = tarefas[1 - i]
+        assert cliente.get(f"/tarefas/{outra}/eventos").status_code == 403
+        assert cliente.post("/tarefas/perguntas", json={"pergunta": "Resumo?", "documento_id": outra}).status_code == 403
+        assert not banco.ler_trechos_usuario(db, donos[i], tarefa_id=outra)
+        assert [t["texto"] for t in banco.ler_trechos_usuario(db, donos[i])] == [f"restrito-{i}"]
+    assert ana.delete("/eu").status_code == 200
+    assert db.execute("SELECT texto FROM trechos_usuario").fetchall() == [("restrito-1",)]
+    assert '"tipo":"concluido"' in bia.get(f"/tarefas/{tarefas[1]}/eventos").text
 
 
 def test_logout_limpa_somente_os_temporarios_da_sessao_atual(ambiente):

@@ -237,7 +237,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .notice-box strong { font-size: 12px; }.notice-box p { color: #706a5e; font-size: 10.5px; margin: 5px 0 0; line-height: 1.55; }
 
 footer { display: flex; justify-content: space-between; padding: 16px 34px; color: #8a9591; font-size: 8.5px; border-top: 1px solid #e2e7e4; }
-.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(9, 31, 26, .58); backdrop-filter: blur(4px); }
+.modal-backdrop { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 20px; background: transparent; overflow-y: auto; }
+.modal-backdrop[open] { display: grid; place-items: safe center; }
+.modal-backdrop::backdrop { background: rgba(9, 31, 26, .58); backdrop-filter: blur(4px); }
+.upload-camera { min-height: 44px; padding: 0 12px; text-decoration: underline; color: #225746; }
+.modal :focus-visible { outline: 3px solid #216b55; outline-offset: 3px; }
+.modal .dropzone strong { overflow-wrap: anywhere; max-width: 100%; }
 .modal { width: min(430px, 100%); background: white; border-radius: 16px; padding: 29px; position: relative; box-shadow: 0 22px 70px rgba(8, 30, 24, .25); text-align: center; }
 .modal-close { position: absolute; right: 14px; top: 14px; width: 32px; height: 32px; border: 0; border-radius: 8px; display: grid; place-items: center; color: #66736e; background: #f3f5f3; }
 .modal-icon { margin: 0 auto 14px; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 13px; background: #def0e8; color: #1f6d59; }

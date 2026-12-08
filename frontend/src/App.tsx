@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Versoes } from "./eventos";
 import { OrigemResposta } from "./OrigemResposta";
@@ -1196,10 +1196,24 @@ function UploadModal({
   aoEnviar: (arquivo: File, guardar: boolean) => Promise<void>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [guardar, setGuardar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  function selecionar(input: HTMLInputElement) {
+    if (!input.files?.[0]) return;
+    setArquivo(input.files[0]);
+    input.value = "";
+    setErro(null);
+  }
 
   async function analisar() {
     if (!arquivo) {
@@ -1218,14 +1232,20 @@ function UploadModal({
   }
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="modal-backdrop"
-      role="presentation"
+      aria-labelledby="upload-title"
+      aria-busy={enviando}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!enviando) close();
+      }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !enviando) close();
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+      <div className="modal">
         <button className="modal-close" onClick={close} aria-label="Fechar" disabled={enviando}>
           <Icon name="close" />
         </button>
@@ -1237,25 +1257,36 @@ function UploadModal({
         <button
           type="button"
           className={`dropzone ${arquivo ? "has-file" : ""}`}
+          disabled={enviando}
           onClick={() => inputRef.current?.click()}
         >
           <Icon name={arquivo ? "check" : "upload"} size={25} />
-          <strong>{arquivo ? arquivo.name : "Escolha um arquivo"}</strong>
-          <span>{arquivo ? "Pronto para enviar" : "PDF, PNG ou JPG · máximo 20 MB"}</span>
+          <strong aria-live="polite">{arquivo ? arquivo.name : "Escolha um arquivo"}</strong>
+          <span>{arquivo ? "Pronto para enviar" : "PDF, PNG, JPG ou WebP · máximo 20 MB"}</span>
         </button>
         <input
           ref={inputRef}
           className="hidden-input"
           type="file"
-          accept="application/pdf,image/*"
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          onChange={(e) => selecionar(e.currentTarget)}
+        />
+        <button className="upload-camera" type="button" disabled={enviando} onClick={() => cameraRef.current?.click()}>
+          Tirar foto
+        </button>
+        <input
+          ref={cameraRef}
+          className="hidden-input"
+          type="file"
+          accept="image/*"
           capture="environment"
-          onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+          onChange={(e) => selecionar(e.currentTarget)}
         />
         <label className={`optin-box ${!autenticado ? "disabled" : ""}`}>
           <input
             type="checkbox"
             checked={autenticado && guardar}
-            disabled={!autenticado}
+            disabled={!autenticado || enviando}
             onChange={(e) => setGuardar(e.target.checked)}
           />
           <span>
@@ -1265,7 +1296,7 @@ function UploadModal({
           </span>
         </label>
         {erro && (
-          <div className="alert-banner error" style={{ textAlign: "left" }}>
+          <div className="alert-banner error" role="alert" style={{ textAlign: "left" }}>
             {erro}
           </div>
         )}
@@ -1276,7 +1307,8 @@ function UploadModal({
           {enviando ? "Enviando para análise..." : "Continuar para análise"} {!enviando && <Icon name="arrow" size={18} />}
         </button>
       </div>
-    </div>
+      <aside className="legal-notice" aria-label="Limites do Lexai">{AVISO_FIXO}</aside>
+    </dialog>
   );
 }
 

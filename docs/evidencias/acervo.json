@@ -1,6 +1,6 @@
 {
   "versao_auditoria": 1,
-  "gerado_em": "2026-12-07T22:24:53-03:00",
+  "gerado_em": "2026-12-07T22:57:01-03:00",
   "conjuntos": {
     "legislacao_artigos": {
       "caminho": "dados/processed/legislacao/legislacao_artigos_completos.json",
@@ -260,34 +260,40 @@
     "ensaio_anonimizador": [
       {
         "documento": "acordao_gestante",
-        "mascaras_por_categoria": {},
+        "mascaras_por_categoria": {
+          "processo": 1,
+          "pessoa": 4
+        },
         "nomes_no_gabarito": 2,
-        "nomes_ainda_presentes": 2
+        "nomes_ainda_presentes": 0
       },
       {
         "documento": "sentenca_jornada_noturna",
         "mascaras_por_categoria": {
-          "pessoa": 2
+          "processo": 1,
+          "pessoa": 5
         },
         "nomes_no_gabarito": 2,
-        "nomes_ainda_presentes": 2
+        "nomes_ainda_presentes": 0
       },
       {
         "documento": "sentenca_justa_causa",
         "mascaras_por_categoria": {
-          "pessoa": 2
+          "processo": 1,
+          "pessoa": 7
         },
         "nomes_no_gabarito": 2,
-        "nomes_ainda_presentes": 2
+        "nomes_ainda_presentes": 0
       },
       {
         "documento": "sentenca_verbas_rescisorias",
         "mascaras_por_categoria": {
+          "processo": 1,
           "cpf": 1,
-          "pessoa": 2
+          "pessoa": 7
         },
         "nomes_no_gabarito": 2,
-        "nomes_ainda_presentes": 2
+        "nomes_ainda_presentes": 0
       }
     ],
     "observacao": "Documentos fictícios com identificadores deliberados para testes; não são fotos reais nem autos públicos. Ensaio do anonimizador textual, não de todo o pipeline."
