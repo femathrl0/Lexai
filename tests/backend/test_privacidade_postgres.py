@@ -109,6 +109,9 @@ def test_visitantes_isolados_e_sem_guarda(ambiente):
     assert c.post("/tarefas/perguntas", json={"pergunta": "Resultado?", "documento_id": tarefa}).status_code == 403
     assert c.post("/tarefas/documentos", data={"guardar": "true"},
                   files={"arquivo": ("s.pdf", b"%PDF-1.4")}).status_code == 401
+    # Substitui a sessão inteira: o cookie recebido tem domínio e não é
+    # sobrescrito por um cookie sem domínio nas versões atuais do cliente.
+    c.cookies.clear()
     c.cookies.set(main.COOKIE_SESSAO, primeira)
     assert c.post("/tarefas/perguntas", json={"pergunta": "Resultado?", "documento_id": tarefa}).status_code == 200
 
