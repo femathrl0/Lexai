@@ -22,7 +22,7 @@ O que de fato responde a pessoa. Os dois motores ficam atrás de uma chave; a es
 | Modelo | Estado | Card |
 |---|---|---|
 | Motor B "agentes" (Triagem → Pesquisa → Análise → Comunicação → Validação) | em uso | [motor_agentes.md](motor_agentes.md) |
-| Motor A "v3.6" (Laysa), versão congelada | não roda no app hoje | [motor_v36.md](motor_v36.md) |
+| Motor A "v3.6" (Laisa), versão congelada | não roda no app hoje | [motor_v36.md](motor_v36.md) |
 | LLM `qwen3:8b` (local no M4; por API na versão hospedada) | local em uso; API ainda não medida | [llm_qwen3_8b.md](llm_qwen3_8b.md) |
 
 Nenhum modelo tem aprovação da Curadoria registrada ainda: todos os cards terminam com **pendente**.
