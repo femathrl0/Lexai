@@ -54,7 +54,9 @@ ambiente ou no arquivo `.env` na raiz do projeto, que o git ignora. Não grave a
 - Perguntas e documentos exigem sessão na API. O MCP abre uma com `LEXAI_EMAIL`/`LEXAI_SENHA` ou, com
   `LEXAI_ACEITAR_TERMOS=1`, como visitante; sem nenhuma das duas, a ferramenta explica o que configurar. Ligue
   `LEXAI_ACEITAR_TERMOS` só se quem usa o assistente leu os termos (`GET /auth/termos`): o MCP não aceita por ninguém
-  sem essa variável. A sessão é reaproveitada entre chamadas e renovada uma vez se expirar. Não exponha o backend desta
+  sem essa variável. A sessão é reaproveitada entre chamadas e renovada uma vez se expirar.
+  Cada tarefa pertence à sessão que a criou: reiniciado o cliente MCP, a sessão é outra e `acompanhar_tarefa` não
+  retoma uma tarefa antiga. Não exponha o backend desta
   máquina na rede.
 - As respostas são geradas por IA, podem conter erros e não substituem orientação jurídica.
 
