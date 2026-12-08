@@ -38,7 +38,7 @@ Este é o guia da equipe até o fim do projeto. Ele diz em que pé está cada pa
 | Item | Estado | Evidência |
 |---|---|---|
 | Base de legislação (25 normas, 5.284 artigos) | ✅ pronto | `dados/processed/legislacao/`, decisão 0006 |
-| Recorte de jurisprudência (349 súmulas TST + 203 acórdãos TRT-10, anonimizado) | ✅ pronto | `corpus/jurisprudencia/recorte_demo.jsonl` |
+| Recorte de jurisprudência (302 súmulas TST + 203 ementas TRT-10, anonimizado) | ✅ pronto | `corpus/jurisprudencia/recorte_demo.jsonl` |
 | Leitor de PDF (cabeçalho, rodapé, hifenização) e segmentador | ✅ pronto | `worker/leitura/leitor.py`, `segmentador.py` |
 | Leitor de foto em uso (nitidez, inclinação, PaddleOCR) | ✅ pronto | `worker/leitura/imagem.py` |
 | Leitor multimodal candidato (OCR por linha, recusa por página) | 🟡 candidato, fora do pipeline | `worker/leitura/leitor_multimodal.py`. No conjunto sintético v4: P=R=1,0 na recusa e CER ≈ 0,024 |

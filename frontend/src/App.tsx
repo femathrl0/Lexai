@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import type { Versoes } from "./eventos";
+import { OrigemResposta } from "./OrigemResposta";
 import {
   acompanharSSE,
   agruparFontes,
@@ -10,12 +12,17 @@ import {
   enviarDocumentoApi,
   enviarPerguntaApi,
   limparMarkdown,
+  lerTermos,
+  iniciarVisitante,
   sairSessao,
   traduzirEtapa,
   type ChecklistItem,
   type DocumentoSessao,
   type FaseCatalogo,
   type FonteAgrupada,
+  type AvisoEvento,
+  AVISO_FIXO,
+  nomeFonteCatalogo,
 } from "./api";
 
 type IconName =
@@ -174,9 +181,35 @@ type ChatMsg = {
   text: string;
   etapa?: string;
   loading?: boolean;
-  avisos?: string[];
+  avisos?: AvisoEvento[];
+  erro?: { mensagem: string; o_que_fazer: string };
   fontes?: FonteAgrupada[];
+  versoes?: Versoes;
 };
+
+function AvisoLegal() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const aviso = ref.current;
+    if (!aviso) return;
+    const ajustar = () => document.documentElement.style.setProperty("--legal-notice-space", `${aviso.getBoundingClientRect().height}px`);
+    ajustar();
+    const observer = new ResizeObserver(ajustar);
+    observer.observe(aviso);
+    return () => observer.disconnect();
+  }, []);
+  return <aside ref={ref} className="legal-notice" aria-label="Limites do Lexai">{AVISO_FIXO}</aside>;
+}
+
+function AvisoResposta({ aviso }: { aviso: AvisoEvento }) {
+  const titulos: Record<string, string> = {
+    incerteza: "Resposta com incerteza", sem_fonte: "Sem fonte suficiente", recusa: "Não foi possível responder",
+    encaminhamento: "Orientação profissional", nova_foto: "Envie uma nova foto",
+  };
+  return <div className="response-warning" role="status">
+    <strong>{titulos[aviso.categoria] ?? "Aviso"}</strong><p>{aviso.texto}</p>
+  </div>;
+}
 
 function iniciaisPerfil(email: string, visitante: boolean): string {
   if (visitante || !email) return "VS";
@@ -340,6 +373,7 @@ function ChatSidebar({
               old.map((m) => (m.id === aiId ? { ...m, etapa: traduzirEtapa(ev.etapa) } : m)),
             );
           } else if (ev.tipo === "frase") {
+            if (frasesColetadas.some((f) => f.ordem === ev.ordem)) return;
             frasesColetadas.push(ev);
             const textoUnido = frasesColetadas.map((f) => limparMarkdown(f.texto)).join(" ");
             const agrupadas = agruparFontes(frasesColetadas);
@@ -351,14 +385,14 @@ function ChatSidebar({
           } else if (ev.tipo === "aviso") {
             setMessages((old) =>
               old.map((m) =>
-                m.id === aiId ? { ...m, avisos: [...(m.avisos ?? []), limparMarkdown(ev.texto)] } : m,
+                m.id === aiId ? { ...m, avisos: [...(m.avisos ?? []), ev] } : m,
               ),
             );
           } else if (ev.tipo === "erro") {
             setMessages((old) =>
               old.map((m) =>
                 m.id === aiId
-                  ? { ...m, loading: false, etapa: undefined, text: m.text || ev.mensagem }
+                  ? { ...m, loading: false, etapa: undefined, erro: ev }
                   : m,
               ),
             );
@@ -371,9 +405,10 @@ function ChatSidebar({
                       ...m,
                       loading: false,
                       etapa: undefined,
+                      versoes: ev.versoes ?? {},
                       text:
                         m.text ||
-                        m.avisos?.[0] ||
+                        m.avisos?.[0]?.texto ||
                         "Não foi possível gerar uma explicação apoiada diretamente nas fontes.",
                     }
                   : m,
@@ -384,7 +419,8 @@ function ChatSidebar({
         },
         onErro: (msg) => {
           setMessages((old) =>
-            old.map((m) => (m.id === aiId ? { ...m, loading: false, etapa: undefined, text: msg } : m)),
+            old.map((m) => (m.id === aiId ? { ...m, loading: false, etapa: undefined,
+              erro: { mensagem: msg, o_que_fazer: "Tente enviar sua pergunta novamente." } } : m)),
           );
           setEnviando(false);
         },
@@ -461,11 +497,10 @@ function ChatSidebar({
                     {message.loading && message.text && (
                       <div style={{ marginTop: 6, fontSize: 9.5, color: "#2c705f" }}>{message.etapa}</div>
                     )}
-                    {message.avisos && message.avisos.length > 0 && message.text !== message.avisos[0] && (
-                      <div style={{ marginTop: 8, fontSize: 9.5, color: "#9a5e1a" }}>
-                        {message.avisos.join(" ")}
-                      </div>
-                    )}
+                    {message.avisos?.map((aviso, i) => <AvisoResposta key={i} aviso={aviso} />)}
+                    {message.erro && <div className="response-error" role="alert">
+                      <strong>{message.erro.mensagem}</strong><p>{message.erro.o_que_fazer}</p>
+                    </div>}
                   </div>
                   {fontes.length > 0 && (
                     <>
@@ -492,6 +527,7 @@ function ChatSidebar({
                       )}
                     </>
                   )}
+                  {message.versoes !== undefined && <OrigemResposta versoes={message.versoes} />}
                 </div>
               </div>
             );
@@ -589,49 +625,18 @@ function Dashboard({
   const [tab, setTab] = useState<"resumo" | "fontes" | "checklists">("resumo");
   const fontesAgrupadas = useMemo(() => agruparFontes(docAtual?.frases ?? []), [docAtual?.frases]);
 
-  const stages = useMemo(
-    () => [
-      {
-        label: "Envio do arquivo",
-        date: docAtual ? docAtual.enviadoEm : "Aguardando",
-        state: docAtual ? "done" : "current",
-      },
-      {
-        label: "Leitura (PDF/OCR)",
-        date: docAtual
-          ? docAtual.etapaAtual === "lendo" || docAtual.etapaAtual === "na_fila"
-            ? "Em andamento"
-            : "Concluída"
-          : "Pendente",
-        state: !docAtual
-          ? "next"
-          : docAtual.etapaAtual === "lendo" || docAtual.etapaAtual === "na_fila"
-            ? "current"
-            : "done",
-      },
-      {
-        label: "Explicação e NLI",
-        date: docAtual
-          ? docAtual.processando
-            ? traduzirEtapa(docAtual.etapaAtual)
-            : "Concluída"
-          : "Pendente",
-        state: !docAtual
-          ? "next"
-          : docAtual.processando && docAtual.etapaAtual !== "lendo" && docAtual.etapaAtual !== "na_fila"
-            ? "current"
-            : docAtual.processando
-              ? "next"
-              : "done",
-      },
-      {
-        label: "Conferência humana",
-        date: "Com advogado / Defensoria",
-        state: docAtual && !docAtual.processando ? "current" : "next",
-      },
-    ],
-    [docAtual],
-  );
+  const etapas = [
+    ["na_fila", "Na fila"], ["lendo", "Leitura (PDF/OCR)"], ["classificando", "Classificação"],
+    ["buscando", "Busca de fontes"], ["escrevendo", "Explicação"], ["verificando", "Verificação"],
+  ];
+  const etapaAtual = Math.max(0, etapas.findIndex(([id]) => id === docAtual?.etapaAtual));
+  const concluido = Boolean(docAtual && !docAtual.processando && !docAtual.erro);
+  const stages = etapas.map(([, label], i) => {
+    const state = !docAtual ? "next" : concluido || i < etapaAtual ? "done"
+      : i === etapaAtual ? docAtual.erro ? "error" : "current" : "next";
+    return { label, state, date: state === "done" ? "Concluída" : state === "error" ? "Interrompida"
+      : state === "current" ? "Em andamento" : "Pendente" };
+  });
 
   return (
     <main className="content">
@@ -695,7 +700,13 @@ function Dashboard({
                 <h2>Etapas da verificação</h2>
               </div>
             </div>
-            <div className="timeline">
+            <div className="analysis-progress" role="status">
+              <span>{docAtual?.erro ? "Análise interrompida" : concluido ? "Análise concluída"
+                : docAtual ? traduzirEtapa(docAtual.etapaAtual) : "Aguardando documento"}</span>
+              <progress aria-label="Progresso da análise" max={etapas.length}
+                value={concluido ? etapas.length : docAtual ? etapaAtual : 0} />
+            </div>
+            <div className="timeline analysis-stages">
               {stages.map((stage, index) => (
                 <div className={`stage ${stage.state}`} key={stage.label}>
                   <div className="stage-track">
@@ -751,18 +762,23 @@ function Dashboard({
                       </div>
                     )}
                     {docAtual.frases.length > 0 && (
-                      <p>{docAtual.frases.map((f) => limparMarkdown(f.texto)).join(" ")}</p>
+                      <div className="evidence-list">
+                        {docAtual.frases.map((f) => <article className="evidence-row" key={f.ordem}>
+                          <div className="evidence-explanation"><span>Explicação {f.ordem + 1}</span>
+                            <p>{limparMarkdown(f.texto)}</p></div>
+                          <blockquote className="evidence-quote"><cite>{f.fonte}</cite>
+                            <p>{f.trecho_texto}</p></blockquote>
+                        </article>)}
+                      </div>
                     )}
                     {!docAtual.processando && docAtual.frases.length === 0 && !docAtual.erro && (
                       <p>Nenhuma frase atingiu suporte direto nas fontes. Confira os avisos ou envie um arquivo mais nítido.</p>
                     )}
                     {docAtual.avisos.map((aviso, idx) => (
-                      <div key={idx} className="alert-banner warning">
-                        {aviso}
-                      </div>
+                      <AvisoResposta key={idx} aviso={aviso} />
                     ))}
                     {docAtual.erro && (
-                      <div className="alert-banner error">
+                      <div className="alert-banner error" role="alert">
                         <strong>{docAtual.erro.mensagem}</strong> — {docAtual.erro.o_que_fazer}
                       </div>
                     )}
@@ -804,6 +820,8 @@ function Dashboard({
                           <li key={it}>{it}</li>
                         ))}
                       </ul>
+                      {c.fonte && <p className="catalog-source">Fonte: {nomeFonteCatalogo(c.fonte)}</p>}
+                      {c.aprovado === false && <p className="catalog-review">Em revisão jurídica.</p>}
                     </article>
                   ))
                 )}
@@ -823,16 +841,19 @@ function Dashboard({
                 </button>
               </div>
             )}
+            {docAtual?.versoes !== undefined && <OrigemResposta versoes={docAtual.versoes} />}
           </section>
 
           <section className="card next-card">
             <div className="card-head">
               <div>
                 <span className="section-label">CATÁLOGO RF05 · POSSÍVEIS PRÓXIMOS PASSOS</span>
-                <h2>O que pode acontecer em um processo trabalhista</h2>
+                <h2>Possíveis próximos passos por tipo de documento</h2>
               </div>
               <Icon name="clock" size={23} />
             </div>
+            {fases.some((fase) => fase.aprovado === false) &&
+              <p className="catalog-review">Catálogo em revisão jurídica. São informações gerais, não orientações para o seu caso.</p>}
             {fases.length === 0 ? (
               <div className="next-item">
                 <div className="number">1</div>
@@ -847,13 +868,16 @@ function Dashboard({
                   <div className="number">{idx + 1}</div>
                   <div>
                     <strong>{fase.titulo}</strong>
-                    <p>{fase.resumo}</p>
-                    {fase.proximos_passos_possiveis && fase.proximos_passos_possiveis.length > 0 && (
+                    {fase.fase && <p className="catalog-source">Fase: {fase.fase}</p>}
+                    {fase.passos ? <ul className="catalog-steps">{fase.passos.filter((p) => p.texto !== fase.aviso_sumula_425).map((passo, i) => <li key={i}>
+                      <p>{passo.texto}</p><span>Fonte: {nomeFonteCatalogo(passo.fonte)}</span>
+                    </li>)}</ul> : <p>{fase.resumo}</p>}
+                    {!fase.passos && fase.proximos_passos_possiveis && fase.proximos_passos_possiveis.length > 0 && (
                       <p>Possíveis caminhos: {fase.proximos_passos_possiveis.join(" · ")}</p>
                     )}
                     {(fase.exige_advogado || fase.aviso_sumula_425) && (
                       <span className="warning">
-                        {fase.aviso_sumula_425 ?? "Atenção: esta etapa costuma exigir advogado (Súmula 425 do TST)."}
+                        {fase.aviso_sumula_425 ?? "Atenção: esta etapa costuma exigir advogado."} (Súmula 425 do TST)
                       </span>
                     )}
                   </div>
@@ -1175,10 +1199,24 @@ function UploadModal({
   aoEnviar: (arquivo: File, guardar: boolean) => Promise<void>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [guardar, setGuardar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  function selecionar(input: HTMLInputElement) {
+    if (!input.files?.[0]) return;
+    setArquivo(input.files[0]);
+    input.value = "";
+    setErro(null);
+  }
 
   async function analisar() {
     if (!arquivo) {
@@ -1197,14 +1235,20 @@ function UploadModal({
   }
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="modal-backdrop"
-      role="presentation"
+      aria-labelledby="upload-title"
+      aria-busy={enviando}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!enviando) close();
+      }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !enviando) close();
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+      <div className="modal">
         <button className="modal-close" onClick={close} aria-label="Fechar" disabled={enviando}>
           <Icon name="close" />
         </button>
@@ -1216,25 +1260,36 @@ function UploadModal({
         <button
           type="button"
           className={`dropzone ${arquivo ? "has-file" : ""}`}
+          disabled={enviando}
           onClick={() => inputRef.current?.click()}
         >
           <Icon name={arquivo ? "check" : "upload"} size={25} />
-          <strong>{arquivo ? arquivo.name : "Escolha um arquivo"}</strong>
-          <span>{arquivo ? "Pronto para enviar" : "PDF, PNG ou JPG · máximo 20 MB"}</span>
+          <strong aria-live="polite">{arquivo ? arquivo.name : "Escolha um arquivo"}</strong>
+          <span>{arquivo ? "Pronto para enviar" : "PDF, PNG, JPG ou WebP · máximo 20 MB"}</span>
         </button>
         <input
           ref={inputRef}
           className="hidden-input"
           type="file"
-          accept="application/pdf,image/*"
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          onChange={(e) => selecionar(e.currentTarget)}
+        />
+        <button className="upload-camera" type="button" disabled={enviando} onClick={() => cameraRef.current?.click()}>
+          Tirar foto
+        </button>
+        <input
+          ref={cameraRef}
+          className="hidden-input"
+          type="file"
+          accept="image/*"
           capture="environment"
-          onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+          onChange={(e) => selecionar(e.currentTarget)}
         />
         <label className={`optin-box ${!autenticado ? "disabled" : ""}`}>
           <input
             type="checkbox"
             checked={autenticado && guardar}
-            disabled={!autenticado}
+            disabled={!autenticado || enviando}
             onChange={(e) => setGuardar(e.target.checked)}
           />
           <span>
@@ -1244,7 +1299,7 @@ function UploadModal({
           </span>
         </label>
         {erro && (
-          <div className="alert-banner error" style={{ textAlign: "left" }}>
+          <div className="alert-banner error" role="alert" style={{ textAlign: "left" }}>
             {erro}
           </div>
         )}
@@ -1255,7 +1310,8 @@ function UploadModal({
           {enviando ? "Enviando para análise..." : "Continuar para análise"} {!enviando && <Icon name="arrow" size={18} />}
         </button>
       </div>
-    </div>
+      <aside className="legal-notice" aria-label="Limites do Lexai">{AVISO_FIXO}</aside>
+    </dialog>
   );
 }
 
@@ -1301,7 +1357,7 @@ function PublicPage({
   login: boolean;
   navigate: (page: string) => void;
   signedIn: boolean;
-  onAutenticado: (email: string, token: string) => void;
+  onAutenticado: (email: string, token: string, expira: string) => void;
   onVisitante: () => void;
 }) {
   const [modoAuth, setModoAuth] = useState<"login" | "registrar">("login");
@@ -1310,13 +1366,19 @@ function PublicPage({
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
+  const [termos, setTermos] = useState<{ versao: string; texto: string } | null>(null);
+  const [aceitou, setAceitou] = useState(false);
+  useEffect(() => {
+    void lerTermos().then(setTermos).catch((e: Error) => setErro(e.message));
+  }, []);
+
   async function submitAuth(event: FormEvent) {
     event.preventDefault();
     setErro(null);
     setCarregando(true);
     try {
-      const dados = await autenticar(modoAuth, email.trim(), senha);
-      onAutenticado(email.trim(), dados.access_token);
+      const dados = await autenticar(modoAuth, email.trim(), senha, aceitou ? termos?.versao : undefined);
+      onAutenticado(email.trim(), dados.access_token, dados.expira_em);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao autenticar.");
     } finally {
@@ -1345,6 +1407,7 @@ function PublicPage({
           </button>
         </nav>
       </header>
+      <AvisoLegal />
       {login ? (
         <main className="mx-auto grid max-w-5xl items-center gap-10 px-6 py-14 md:grid-cols-2 md:py-24">
           <div>
@@ -1355,7 +1418,7 @@ function PublicPage({
               dúvidas e analisar um arquivo sem armazenar originais.
             </p>
             <div className="mt-7 flex items-center gap-3 text-sm text-[#52665d]">
-              <Icon name="shield" /> Protegido por criptografia e exclusão sob demanda (LGPD).
+              <Icon name="shield" /> Apenas o original guardado com sua autorização é criptografado.
             </div>
           </div>
           <section className="rounded-2xl border border-[#dce4df] bg-white p-6 shadow-sm sm:p-9">
@@ -1392,10 +1455,18 @@ function PublicPage({
                 />
               </label>
               {erro && <p className="error-text" role="alert">{erro}</p>}
+              <details className="text-sm leading-6">
+                <summary>Termos de uso e aviso de privacidade</summary>
+                <p>{termos?.texto ?? "Carregando aviso..."}</p>
+              </details>
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" checked={aceitou} required onChange={(e) => setAceitou(e.target.checked)} />
+                Li e aceito os termos de uso e privacidade (versão {termos?.versao ?? "..."}).
+              </label>
               <button
                 className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#176b58] px-4 text-sm font-semibold text-white"
                 type="submit"
-                disabled={carregando}
+                disabled={carregando || !termos || !aceitou}
               >
                 {carregando ? "Aguarde..." : modoAuth === "login" ? "Entrar" : "Cadastrar e entrar"}{" "}
                 <Icon name="arrow" size={18} />
@@ -1532,8 +1603,11 @@ function Profile({
     setMsg(null);
     setApagando(true);
     try {
-      await apagarDadosConta(token);
+      const { limpezaPendente } = await apagarDadosConta(token);
       onApagado();
+      if (limpezaPendente) {
+        window.alert("Conta excluída. A remoção dos dados restantes será retomada automaticamente.");
+      }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Erro ao apagar dados.");
       setApagando(false);
@@ -1578,9 +1652,12 @@ function Profile({
         {msg && <p className="error-text mt-4">{msg}</p>}
         <div className="mt-6 flex flex-wrap gap-3">
           {visitante ? (
+            <>
             <button className="primary-button" onClick={abrirLogin}>
               Entrar ou criar conta
             </button>
+            <button className="primary-button" onClick={logout}>Encerrar sessão de visitante</button>
+            </>
           ) : (
             <>
               <button
@@ -1605,10 +1682,10 @@ function Profile({
 }
 
 export function App() {
-  const [token, setToken] = useState<string>(() => localStorage.getItem("lexai_token") ?? "");
-  const [email, setEmail] = useState<string>(() => localStorage.getItem("lexai_email") ?? "");
+  const [token, setToken] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
   const [visitante, setVisitante] = useState<boolean>(false);
-  const [active, setActive] = useState<string>(() => (localStorage.getItem("lexai_token") ? "inicio" : "principal"));
+  const [active, setActive] = useState<string>("principal");
   const [session, setSession] = useState(0);
 
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -1622,9 +1699,21 @@ export function App() {
   const [perguntaExterna, setPerguntaExterna] = useState<string | null>(null);
 
   const docCanceladores = useRef<Record<string, () => void>>({});
+  const expiracao = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     document.title = "LEXAI · Entenda seu processo";
+    localStorage.removeItem("lexai_token");
+    localStorage.removeItem("lexai_email");
+    const expirar = () => {
+      limparSessaoLocal("login");
+      window.alert("Sua sessão expirou. Entre novamente para continuar.");
+    };
+    window.addEventListener("lexai:sessao-expirada", expirar);
+    return () => {
+      window.removeEventListener("lexai:sessao-expirada", expirar);
+      window.clearTimeout(expiracao.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -1642,6 +1731,7 @@ export function App() {
   );
 
   function limparSessaoLocal(destino: string) {
+    window.clearTimeout(expiracao.current);
     for (const fn of Object.values(docCanceladores.current)) fn();
     docCanceladores.current = {};
     localStorage.removeItem("lexai_token");
@@ -1659,8 +1749,12 @@ export function App() {
   }
 
   async function logout() {
-    await sairSessao(token);
-    limparSessaoLocal("principal");
+    try {
+      await sairSessao(token);
+      limparSessaoLocal("principal");
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Falha ao encerrar sessão.");
+    }
   }
 
   async function aoEnviarDocumento(arquivo: File, guardar: boolean) {
@@ -1693,7 +1787,7 @@ export function App() {
               return { ...d, frases: [...d.frases, ev] };
             }
             if (ev.tipo === "aviso") {
-              return { ...d, avisos: [...d.avisos, limparMarkdown(ev.texto)] };
+              return { ...d, avisos: [...d.avisos, ev] };
             }
             if (ev.tipo === "erro") {
               return {
@@ -1703,7 +1797,7 @@ export function App() {
               };
             }
             if (ev.tipo === "concluido") {
-              return { ...d, processando: false };
+              return { ...d, processando: false, versoes: ev.versoes ?? {} };
             }
             return d;
           }),
@@ -1731,17 +1825,30 @@ export function App() {
         login={active === "login"}
         navigate={setActive}
         signedIn={autenticado}
-        onAutenticado={(mail, tk) => {
-          localStorage.setItem("lexai_token", tk);
-          localStorage.setItem("lexai_email", mail);
+        onAutenticado={(mail, tk, expira) => {
+          window.clearTimeout(expiracao.current);
+          expiracao.current = window.setTimeout(() => window.dispatchEvent(new Event("lexai:sessao-expirada")),
+            Math.max(0, Date.parse(expira) - Date.now()));
           setToken(tk);
           setEmail(mail);
           setVisitante(false);
           setActive("inicio");
         }}
         onVisitante={() => {
-          setVisitante(true);
-          setActive("inicio");
+          void (async () => {
+            try {
+              const aviso = await lerTermos();
+              if (!window.confirm(`${aviso.texto}\n\nLi o aviso e quero continuar sem guardar documentos.`)) return;
+              const dados = await iniciarVisitante(aviso.versao);
+              window.clearTimeout(expiracao.current);
+              expiracao.current = window.setTimeout(() => window.dispatchEvent(new Event("lexai:sessao-expirada")),
+                Math.max(0, Date.parse(dados.expira_em) - Date.now()));
+              setVisitante(true);
+              setActive("inicio");
+            } catch (e) {
+              window.alert(e instanceof Error ? e.message : "Falha ao iniciar sessão.");
+            }
+          })();
         }}
       />
     );
@@ -1756,8 +1863,7 @@ export function App() {
         logout={() => void logout()}
         onApagado={() => limparSessaoLocal("principal")}
         abrirLogin={() => {
-          setVisitante(false);
-          setActive("login");
+          void sairSessao(token).then(() => limparSessaoLocal("login")).catch((e: Error) => window.alert(e.message));
         }}
       />
     ) : active === "documentos" ? (
@@ -1827,6 +1933,7 @@ export function App() {
           <span>Não substitui advogado, Defensoria Pública, sindicato ou o setor de atermação</span>
         </footer>
       </div>
+      <AvisoLegal />
       {uploadOpen && (
         <UploadModal
           close={() => setUploadOpen(false)}

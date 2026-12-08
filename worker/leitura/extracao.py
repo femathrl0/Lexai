@@ -29,10 +29,11 @@ CABECALHO = 1200  # caracteres do início onde o tipo costuma estar
 ROTULOS_PARTE = (r"reclamantes?|reclamad[oa]s?|autor(?:a|es)?|r[ée]us?|recorrentes?|recorrid[oa]s?|embargantes?|"
                  r"embargad[oa]s?|agravantes?|agravad[oa]s?|advogad[oa]s?|relator(?:a)?|"
                  r"ju[ií]za?(?: do trabalho)?(?: substitut[oa])?|desembargador(?:a)?|perit[oa]|testemunhas?|preposto|"
-                 r"assinado eletronicamente por|magistrad[oa]")
+                 r"assinado eletronicamente por|magistrad[oa]|empregador(?:a)?")
 # O leitor junta as linhas do bloco: "RECLAMANTE: FULANO RECLAMADO: EMPRESA" — o nome termina no próximo rótulo.
 NOME_APOS_ROTULO = re.compile(rf"(?im)\b({ROTULOS_PARTE})\s*:\s*([^\n:;,]{{2,120}}?)"
-                              rf"(?=\s*(?:\n|;|,|$|-\s|\bjuntado\b|\bcpf\b|\bcnpj\b|\badvogad|\bid\b|(?:{ROTULOS_PARTE})\s*:))")
+                              rf"(?=\s*(?:\n|;|,|\(|$|-\s|\bjuntado\b|\bcpf\b|\bcnpj\b|\boab\b|\badvogad|\bid\b|"
+                              rf"(?:{ROTULOS_PARTE})\s*:))")
 
 PARTES = {"relatorio": "relatório", "fundamentacao": "fundamentação", "dispositivo": "dispositivo", "outro": "texto"}
 
@@ -52,7 +53,7 @@ def mascarar_documento(texto: str, nomes: list[str] = ()) -> tuple[str, list[str
     texto, achados = mascarar(texto)
     texto2 = NOME_APOS_ROTULO.sub(lambda m: f"{m.group(1)}: [NOME]", texto)
     for nome in nomes:
-        texto2 = re.sub(r"\b" + r"\s+".join(map(re.escape, nome.split())) + r"\b", "[NOME]", texto2, flags=re.I)
+        texto2 = re.sub(r"(?<!\w)" + r"\s+".join(map(re.escape, nome.split())) + r"(?!\w)", "[NOME]", texto2, flags=re.I)
     if texto2 != texto:
         achados = [*achados, "nome"]
     return texto2, achados

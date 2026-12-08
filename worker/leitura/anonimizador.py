@@ -6,7 +6,11 @@ import re
 from collections import Counter
 from typing import Any
 
+from .extracao import NOME_APOS_ROTULO, nomes_rotulados
+
 _REGRAS_PII: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    ("processo", re.compile(r"\b\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b"), "[PROCESSO]"),
+    ("endereco", re.compile(r"\b(?:endere[çc]o|resid[êe]ncia|domic[ií]lio)[ \t]*:[ \t]*[^\n;]+", re.I), "[ENDERECO]"),
     ("cpf", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\bCPF\s*(?:n[ºo°.]*\s*)?:?\s*\d{11}\b", re.I), "[CPF]"),
     ("cnpj", re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b"), "[CNPJ]"),
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[EMAIL]"),
@@ -21,14 +25,8 @@ _REGRAS_PII: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ),
 )
 
-_MARCADORES_PESSOA = re.compile(
-    r"(\b(?:RECLAMANTE|RECLAMADA|RECLAMADO|AUTOR|AUTORA|R[ÉE]U|TESTEMUNHA|ADVOGAD[OA]|PERIT[OA]|PREPOST[OA])\s*:\s*)"
-    r"([A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç'\- ]{2,80}?)(?=\s*(?:\(|,|\.|;|\n|$|-|CPF|CNPJ|OAB))",
-    re.I,
-)
-
 _TERMOS_SAUDE = re.compile(
-    r"\b(?:CID[-\s]*\d{1,2}[A-Z]?\d*(?:\.\d)?|atestado\s+m[ée]dico\s+de\s+[^\n.;]{3,50})\b",
+    r"\b(?:CID(?:-10)?[ \t:]*[A-Z]?\d{1,2}[A-Z]?\d*(?:\.\d+)?|atestado\s+m[ée]dico\s+de\s+[^\n.;]{3,50})\b",
     re.I,
 )
 
@@ -45,11 +43,15 @@ def anonimizar_texto(texto: str) -> tuple[str, dict[str, int]]:
         if qtd:
             contagens[categoria] += qtd
 
-    def _sub_pessoa(match: re.Match[str]) -> str:
-        contagens["pessoa"] += 1
-        return f"{match.group(1)}[PESSOA]"
-
-    atual = _MARCADORES_PESSOA.sub(_sub_pessoa, atual)
+    nomes = nomes_rotulados(texto)
+    atual, rotulos = NOME_APOS_ROTULO.subn(r"\1: [PESSOA]", atual)
+    if rotulos:
+        contagens["pessoa"] += rotulos
+    for nome in nomes:
+        padrao = r"(?<!\w)" + r"\s+".join(map(re.escape, nome.split())) + r"(?!\w)"
+        atual, qtd = re.subn(padrao, "[PESSOA]", atual, flags=re.I)
+        if qtd:
+            contagens["pessoa"] += qtd
     atual, qtd_saude = _TERMOS_SAUDE.subn("[DADO_SAUDE]", atual)
     if qtd_saude:
         contagens["saude"] += qtd_saude

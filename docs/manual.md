@@ -618,12 +618,13 @@ A lei muda e o TST aprova teses vinculantes ao longo do ano; o corpus precisa ac
 ### **Segurança e LGPD**
 
 * **Guarda só com opt-in.** Por padrão, o documento é processado e descartado; sem opt-in, trechos e resultado são apagados ao fim da sessão. Com opt-in, o original fica criptografado e tem prazo de exclusão.  
-* **Apagar de verdade.** “Apagar meus dados” remove original, trechos, resultados e conta; o teste desse botão roda no CI.  
+* **Apagar de verdade.** “Apagar meus dados” remove original, entrada temporária, trechos, resultados, tarefas, sessões e conta, inclusive cache e trabalhos no Redis. O worker não recria resultados de tarefas excluídas. Os testes das rotas de exclusão e isolamento rodam no CI com PostgreSQL.
 * **Isolamento por usuário.** Toda leitura de trechos\_usuario passa por uma única função que exige o id do usuário; um teste tenta ler o documento de outra pessoa e precisa falhar.  
 * **Logs sem dado pessoal.** Logs guardam tipo de documento, métricas e decisões, nunca texto do documento.  
 * **Processamento local.** Modelos rodam na máquina; API externa só com dado anonimizado.  
 * **Terceiros nos autos.** Testemunhas, empregador e advogados também têm dados no documento; a anonimização cobre todos.  
-* **Contas.** Senhas com Argon2, sessões que expiram e tentativas de login limitadas.  
+* **Contas.** Senhas com Argon2; aceite dos termos registrado com versão e data, inclusive para contas antigas. O navegador usa cookie HttpOnly e SameSite=Strict, com Secure em produção; token e e-mail não ficam no localStorage. Cadastro e login têm limite compartilhado no Redis.
+* **Visitantes e retenção.** Depois de ler o aviso de privacidade, o visitante recebe uma sessão própria e pode perguntar e analisar sem guardar. Guardar exige conta, termos atuais e armazenamento disponível. No logout, tarefas sem guarda são excluídas; na expiração, o backend as expurga em ciclos de 30 segundos, retomados ao reiniciar. Acesso e gravação de resultados vencidos são bloqueados mesmo antes do expurgo. A cópia de entrada é sempre descartada pelo worker; somente o original guardado com opt-in é cifrado. Detalhes na [decisão 0017](decisoes/0017-sessoes-e-privacidade.md).
 * **Testes com pessoas.** Termo de consentimento, documentos anonimizados ou sintéticos.  
 * **Segredos fora do repositório.** Chaves e tokens só em variáveis de ambiente.
 

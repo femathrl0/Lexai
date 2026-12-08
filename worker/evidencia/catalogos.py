@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import yaml
+from comum.catalogo import checklists_api, fases_api
 
 PASTA_CORPUS = Path(__file__).resolve().parents[2] / "corpus"
 
@@ -25,10 +25,9 @@ GLOSSARIO_TRABALHISTA: dict[str, str] = {
 
 
 def carregar_catalogo_fases(raiz_corpus: Path = PASTA_CORPUS) -> dict[str, Any]:
-    caminho = raiz_corpus / "catalogo_fases.yml"
-    return yaml.safe_load(caminho.read_text(encoding="utf-8"))
+    """Compatibilidade com o leitor legado, usando a mesma fonte do backend e do worker atual."""
+    return fases_api(raiz_corpus / "catalogo")
 
 
 def carregar_checklists_provas(raiz_corpus: Path = PASTA_CORPUS) -> dict[str, Any]:
-    caminho = raiz_corpus / "checklists_provas.yml"
-    return yaml.safe_load(caminho.read_text(encoding="utf-8"))
+    return checklists_api(raiz_corpus / "catalogo")

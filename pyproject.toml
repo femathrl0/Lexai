@@ -46,6 +46,11 @@ worker = [
     "tiktoken>=0.7",  # motor v3.6 (contagem de tokens da janela de contexto)
 ]
 # OCR (semana 5): só no worker que lê fotos. `uv sync --group worker --group ocr`.
+avaliacao-ocr = [
+    "rapidfuzz>=3.0",
+    "rapidocr",
+    "opencv-python-headless>=4.10",
+]
 ocr = [
     "paddleocr>=2.8",
     "paddlepaddle>=2.6",
