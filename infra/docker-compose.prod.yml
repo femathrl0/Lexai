@@ -132,6 +132,11 @@ services:
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-lexai}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
+      # O MLflow 3 sobe por padrão 4 workers e um executor de jobs com 8 consumidores huey (~170 MB cada), que
+      # estoura o limite de 1 GB e entra em loop de OOM. O Lexai não usa jobs do servidor: 2 workers e jobs
+      # desligados ficam em ~570 MB (medido na t4g.xlarge em 08/12).
+      MLFLOW_WORKERS: "2"
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
       MLFLOW_PREFIXO: /mlflow  # UI e API em /mlflow/..., atrás do Caddy com basic_auth
       MLFLOW_HOSTS: "localhost:*,127.0.0.1:*,mlflow:*,${DOMINIO_HOST:-localhost}"
     ports: ["127.0.0.1:15000:5000"]  # túnel SSH: http://127.0.0.1:15000/mlflow
