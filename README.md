@@ -59,7 +59,31 @@ make frontend  # http://127.0.0.1:5173
 
 Depois: ler o [guia de anotação](avaliacao/README.md) e anotar dez documentos; combinar com o par um horário fixo de revisão.
 
+### Atualização de autenticação e privacidade (#92 e #93)
+
+Aplique `uv run alembic upgrade head` (migração `0003`) antes de atualizar backend e worker juntos. Sessões antigas sem a versão do aviso exigem novo login. Sirva frontend e API pela mesma origem; em produção, use HTTPS e `LEXAI_AMBIENTE=producao` para o cookie Secure. A guarda exige MinIO disponível e chave de cifra configurada. A migração marca resultados antigos sem guarda para o expurgo na partida do backend.
+
+Os testes comuns incluem as políticas de aceite, limites e isolamento. Para testar também cadastro, exclusão, expiração, consentimento e replay SSE com banco real, aponte `LEXAI_TEST_DATABASE_URL` para um PostgreSQL de testes e rode `uv run pytest tests/backend/test_privacidade_postgres.py -m integracao -q`. Cada teste usa um schema próprio, removido ao terminar; esse conjunto não exige pgvector. O CI executa esses testes com PostgreSQL 17. A [decisão 0017](docs/decisoes/0017-sessoes-e-privacidade.md) registra o comportamento e os limites.
+
+## Demo: interface, reconexão e coleta de fotos (#86, #87, #88)
+
+O resumo mantém cada explicação ao lado do trecho literal e da fonte; no celular, o trecho aparece logo abaixo. As seis etapas vêm dos eventos `status`; recusa, nova foto, ausência de fonte e encaminhamento aparecem como avisos. O aviso de limites do Lexai permanece visível em todas as telas.
+
+O SSE aceita `?desde=N`, o alias anterior `?ultimo_ordem=N` e o cabeçalho `Last-Event-ID`; usa o maior cursor informado. A inscrição no canal acontece antes do snapshot do banco, para cobrir a corrida entre replay e eventos novos. As mensagens levam `id: <seq>` e duplicatas são descartadas. `npm test`, em `frontend/`, verifica reconexão, UTF-8 dividido entre chunks, duplicatas e esgotamento de tentativas.
+
+Para a coleta #88, rode `uv run python -m avaliacao.multimodal.fotos_grupo preparar`: gera quatro PDFs para imprimir e `dados/raw/fotos_grupo/COLETA.md`, com um roteiro de 20 capturas e o `gabarito.json`. O comando preserva uma coleta já existente. Fotografe somente as folhas fictícias indicadas; copie cada imagem para o nome previsto e marque `capturada: true`. `uv run python -m avaliacao.multimodal.fotos_grupo validar` verifica se a coleta está pronta. PDFs e fotos ficam fora do Git.
+
+Depois da coleta, instale os motores de ambos os leitores e rode `uv run --group avaliacao-ocr --group ocr python -m avaliacao.multimodal.avaliar_leitura --fotos-reais dados/raw/fotos_grupo`. A comparação usa as mesmas páginas como referência e gera JSON/Markdown em `avaliacao/multimodal/resultados/`, com CER/WER das fotos aceitas, recusas, versões dos pacotes e hashes das imagens e PDFs. Motor indisponível interrompe a avaliação. Sem fotos reais, não há métricas nem aprovação do portão #35; a escolha das três fotos da demo continua pendente.
+
+## Catálogo e origem das respostas (#127 e #128)
+
+Backend e worker usam os catálogos com fontes de `corpus/catalogo/`, pelo carregador comum em `comum/catalogo.py`; a tela conserva os textos, fases, referências e o estado de revisão jurídica do worker. Os detalhes estão em [`corpus/README.md`](corpus/README.md).
+
+Ao receber `concluido`, o chat e o resumo do documento guardam `versoes` e mostram o bloco fechado “De onde veio esta resposta”. Ele exibe somente os metadados informados: motor, corpus/índices, identificador do prompt, hash e modelos. Os campos `motor` e `prompt_sha256` são opcionais no contrato; o frontend não tenta adivinhá-los quando o produtor não os envia. Pergunta, documento, e-mail e campos desconhecidos não entram nesse bloco. `npm test` cobre essa separação e as respostas antigas sem os campos novos.
+
 ## Como o trabalho anda
+
+O [datasheet do acervo](docs/datasheet.md) (#36) e o [relatório de dados](docs/relatorio_dados.md) (#43) documentam os dados disponíveis, a proveniência e as limitações de anonimização, anotação e coleta. A evidência agregada fica em `docs/evidencias/acervo.json`. Rode `uv run python -m avaliacao.auditar_acervo --conferir` para conferir os dados versionados sem regravar a evidência; essa checagem também faz parte do CI. Contagens e hashes não representam aprovação da Curadoria ou comprovação de anonimização completa.
 
 - Toda tarefa nasce de um entregável da semana e vira issue (milestone `Semana N`, label do cargo e do requisito).
 - **PR pequeno**, uma branch por tarefa; o par revisa em até um dia útil; CI verde + aprovação = entra.

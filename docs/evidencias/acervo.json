@@ -1,0 +1,318 @@
+{
+  "versao_auditoria": 1,
+  "gerado_em": "2026-12-07T22:24:53-03:00",
+  "conjuntos": {
+    "legislacao_artigos": {
+      "caminho": "dados/processed/legislacao/legislacao_artigos_completos.json",
+      "disponivel": true,
+      "registros": 5284,
+      "bytes": 12755026,
+      "sha256_arquivo": "5e6d7dd4e275b72b64707a0fdf93cbdfe19b04baec3931847f77cf22b8eb7dcb",
+      "sha256_conteudo_json": "d7c9c4a9d6ba6b22eab7c9d0d2086963298fc3b1ee72b5035b5ab92f66829e80",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {},
+      "sinais_identificadores": {
+        "cpf_formatado": 0,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 4,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "texto_artigo_completo"
+      ],
+      "rastreio_ausente": {
+        "source": 0,
+        "sha256_fonte": 0,
+        "caminho_relativo": 0
+      },
+      "normas_distintas": 25
+    },
+    "legislacao_chunks_A": {
+      "caminho": "dados/chunks/legislacao/chunks_A_artigo.json",
+      "disponivel": true,
+      "registros": 5284,
+      "bytes": 14693893,
+      "sha256_arquivo": "e00879fc28a97925f5ca675e93d5b182c6853c5d8c05207d3378221c8499f02b",
+      "sha256_conteudo_json": "450f7695b558d4b420aa16e10f50221285bdabdc6e876440bdbecbb714e2345c",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {},
+      "sinais_identificadores": {
+        "cpf_formatado": 0,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 4,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "corpo_chunk"
+      ],
+      "rastreio_ausente": {
+        "source": 0,
+        "sha256_fonte": 0,
+        "artigo_id": 0
+      }
+    },
+    "legislacao_chunks_D": {
+      "caminho": "dados/chunks/legislacao/chunks_D_paragrafo_completo.json",
+      "disponivel": true,
+      "registros": 10971,
+      "bytes": 25893452,
+      "sha256_arquivo": "95e5bc502de3d78d4394bebd671578f348f14db58830dca8d0130216484133c1",
+      "sha256_conteudo_json": "b481ce74ba1eff7874aef740bf7bcdf7f7a8d379c34fc4d2fb01e47a4f6832fb",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {},
+      "sinais_identificadores": {
+        "cpf_formatado": 0,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 4,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "corpo_chunk"
+      ],
+      "rastreio_ausente": {
+        "source": 0,
+        "sha256_fonte": 0,
+        "artigo_id": 0
+      }
+    },
+    "jurisprudencia_demo": {
+      "caminho": "corpus/jurisprudencia/recorte_demo.jsonl",
+      "disponivel": true,
+      "registros": 552,
+      "bytes": 486688,
+      "sha256_arquivo": "d2a9979e0eaf9a02c32b04f7b3939d37fc18878af43f5c9ed41c7560f371f549",
+      "sha256_conteudo_json": "0967d6e2b46173a72a4b6f97b19b4db56494e4c656efde0e9316a9f4405f9c11",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {
+        "tipo_fonte": {
+          "ementa": 203,
+          "sumula": 349
+        }
+      },
+      "sinais_identificadores": {
+        "cpf_formatado": 0,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 0,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "texto"
+      ],
+      "rastreio_ausente": {
+        "fonte": 0,
+        "versao": 0
+      }
+    },
+    "verificador": {
+      "caminho": "avaliacao/pares_ouro/verificador_v1.jsonl",
+      "disponivel": true,
+      "registros": 105,
+      "bytes": 234727,
+      "sha256_arquivo": "0e7cc925b9cef078bdeb3efb1d8a53aa3915d4dddd037d1ab5a6cb9cbd59fedb",
+      "sha256_conteudo_json": "c558066caaf24a953c732ebc19d99d0ad4fb6b617533904248f7f6f0d8549b43",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {
+        "rotulo": {
+          "contradiz": 24,
+          "nao_trata": 13,
+          "sustenta": 68
+        },
+        "status": {
+          "rascunho_ou_pendente": 105
+        }
+      },
+      "sinais_identificadores": {
+        "cpf_formatado": 0,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 0,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "frase",
+        "trecho"
+      ],
+      "rastreio_ausente": {}
+    },
+    "perguntas_demo": {
+      "caminho": "avaliacao/agentes/perguntas_demo.jsonl",
+      "disponivel": true,
+      "registros": 15,
+      "bytes": 9176,
+      "sha256_arquivo": "7d1a245058b7a99f5a169d22f2f3266eaba7a8709f3ebd049d8eef968e202aba",
+      "sha256_conteudo_json": "ee5521c0517c1ace73269ce83a053ee9849ff9a3c6feec5086da35ac0241c6c0",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {
+        "acao_esperada": {
+          "consulta_individual": 2,
+          "fora_escopo": 1,
+          "orientar_sem_aconselhar": 1,
+          "outra_jurisdicao": 1,
+          "responder": 10
+        }
+      },
+      "sinais_identificadores": {
+        "cpf_formatado": 1,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 0,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "pergunta"
+      ],
+      "rastreio_ausente": {}
+    },
+    "intencao": {
+      "caminho": "avaliacao/dados/intencao/casos_v1.jsonl",
+      "disponivel": true,
+      "registros": 486,
+      "bytes": 112572,
+      "sha256_arquivo": "f28ae2e06ad68a763893a58ce491d8fadfcd427a4d4800ce5147c2eefbb52a6c",
+      "sha256_conteudo_json": "298e02366f2e1e4cfe08715e8a133084b6fb48c8db2e0c46da2c63f3cef65d09",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {
+        "acao_esperada": {
+          "consulta_individual": 90,
+          "fora_escopo": 48,
+          "institucional": 6,
+          "orientar_sem_aconselhar": 108,
+          "outra_jurisdicao": 90,
+          "responder": 144
+        },
+        "status": {
+          "rascunho_ou_pendente": 486
+        }
+      },
+      "sinais_identificadores": {
+        "cpf_formatado": 0,
+        "cnpj_formatado": 0,
+        "email": 0,
+        "processo_cnj": 17,
+        "telefone_formatado": 0
+      },
+      "campos_textuais_verificados": [
+        "pergunta"
+      ],
+      "rastreio_ausente": {}
+    },
+    "legislacao_dev": {
+      "caminho": "avaliacao/dados/legislacao/eval_dataset_dev_aprovado.json",
+      "disponivel": true,
+      "registros": 11,
+      "bytes": 21444,
+      "sha256_arquivo": "de8ecead349c17d22805b9a23a4e0e12c8a7bed64a7d79b72a31281f697fa85c",
+      "sha256_conteudo_json": "e7809744ea386f78c7e1b0345ad122198ac92032e85802e4cd33984e4d0e656a",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {},
+      "sinais_identificadores": null,
+      "campos_textuais_verificados": [],
+      "rastreio_ausente": {}
+    },
+    "legislacao_teste": {
+      "caminho": "avaliacao/dados/legislacao/eval_dataset_test_aprovado.json",
+      "disponivel": true,
+      "registros": 9,
+      "bytes": 17768,
+      "sha256_arquivo": "f84d68ba585289f93fe940bea9f83e18c0b491cb0b6d7da149b5c46d42fa65cf",
+      "sha256_conteudo_json": "24c0ed7f65414295dab0f4b42c0aaee8275717299fa847c3ac7fe2f8cea3ccf2",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {},
+      "sinais_identificadores": null,
+      "campos_textuais_verificados": [],
+      "rastreio_ausente": {}
+    },
+    "legislacao_referencias": {
+      "caminho": "avaliacao/dados/legislacao/referencias_aprovadas.json",
+      "disponivel": true,
+      "registros": 18,
+      "bytes": 69951,
+      "sha256_arquivo": "1c4c77fbe2cb8615e80f0f523ac010e5d570b05645bd49d676d78c9b65062864",
+      "sha256_conteudo_json": "ce4a3e3f73ecce17e55b7e046123713d1de9c339a5a23fa48087ed8d5317de8b",
+      "ids_ausentes": 0,
+      "ids_duplicados": 0,
+      "distribuicoes": {},
+      "sinais_identificadores": null,
+      "campos_textuais_verificados": [],
+      "rastreio_ausente": {}
+    }
+  },
+  "sinteticos": {
+    "documentos": 4,
+    "tipos_declarados": {
+      "recurso_ordinario": 1,
+      "sentenca": 3
+    },
+    "sha256_textos_normalizados": "2ee40c05dc01c9b7d335b22c55732efa549668979aec875f660fa750fae571ea",
+    "ensaio_anonimizador": [
+      {
+        "documento": "acordao_gestante",
+        "mascaras_por_categoria": {},
+        "nomes_no_gabarito": 2,
+        "nomes_ainda_presentes": 2
+      },
+      {
+        "documento": "sentenca_jornada_noturna",
+        "mascaras_por_categoria": {
+          "pessoa": 2
+        },
+        "nomes_no_gabarito": 2,
+        "nomes_ainda_presentes": 2
+      },
+      {
+        "documento": "sentenca_justa_causa",
+        "mascaras_por_categoria": {
+          "pessoa": 2
+        },
+        "nomes_no_gabarito": 2,
+        "nomes_ainda_presentes": 2
+      },
+      {
+        "documento": "sentenca_verbas_rescisorias",
+        "mascaras_por_categoria": {
+          "cpf": 1,
+          "pessoa": 2
+        },
+        "nomes_no_gabarito": 2,
+        "nomes_ainda_presentes": 2
+      }
+    ],
+    "observacao": "Documentos fictícios com identificadores deliberados para testes; não são fotos reais nem autos públicos. Ensaio do anonimizador textual, não de todo o pipeline."
+  },
+  "teste_legislacao": {
+    "verificado": true,
+    "integro": true,
+    "sha256_atual": "7d094eddf4d34e7e3ce0cc39045b425630170b501b20a8a29ed236500b5e8b74",
+    "sha256_registrado": "7d094eddf4d34e7e3ce0cc39045b425630170b501b20a8a29ed236500b5e8b74",
+    "congelado_em": "2026-11-05T04:41:00.396102+00:00"
+  },
+  "estado_local": {
+    "fotos_planejadas": 20,
+    "fotos_declaradas_capturadas": 0,
+    "arquivos_foto_presentes": 0,
+    "lotes_parquet_presentes": 0,
+    "ponteiros_dvc_em_dados": 0,
+    "remoto_dvc_configurado": true,
+    "configuracao_dvc_valida": true,
+    "remoto_dvc_testado": false
+  },
+  "limites": [
+    "Contagens e padrões não demonstram anonimização completa nem aprovação da Curadoria.",
+    "Somente os campos textuais listados foram examinados; nomes, endereços e saúde exigem revisão própria.",
+    "Nenhum texto, id de registro, correspondência de padrão ou credencial do remoto é exportado.",
+    "O estado local não é comparado no CI; dados raw não são versionados no Git."
+  ]
+}

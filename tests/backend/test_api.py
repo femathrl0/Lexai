@@ -1,13 +1,36 @@
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
+
 import fakeredis
+import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from rq import Queue
 
-from backend.main import app, get_redis
+from backend.main import app, get_redis, usuario_atual
 from worker.filas import DOCUMENTOS, PERGUNTAS
 
 redis = fakeredis.FakeRedis()
 app.dependency_overrides[get_redis] = lambda: redis
 cliente = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def sessao_de_teste(monkeypatch):
+    from backend import main
+
+    conn = MagicMock()
+    conn.execute.return_value.fetchone.return_value = (datetime.now(UTC) + timedelta(hours=1),)
+    conn.__enter__.return_value = conn
+    monkeypatch.setattr(main, "_conectar_db", lambda: conn)
+    def visitante(request: Request):
+        request.state.sessao_id = "sessao-teste"
+        request.state.expira_em = datetime.now(UTC) + timedelta(hours=1)
+        return "visitante:sessao-teste"
+
+    app.dependency_overrides[usuario_atual] = visitante
+    yield
+    app.dependency_overrides.pop(usuario_atual, None)
 
 
 def test_health():

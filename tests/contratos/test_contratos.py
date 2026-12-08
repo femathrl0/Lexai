@@ -53,6 +53,13 @@ def test_campos_extras_sao_proibidos():
         Status(etapa="lendo", inesperado=1)
 
 
+def test_rastreabilidade_aceita_motor_e_hash_sem_exigir_campos_novos():
+    assert Versoes(prompt="v1").motor is None
+    versoes = Versoes(motor="integrado", prompt_sha256="a" * 64, indices={"corpus_juridico": "v2"})
+    evento = Concluido(versoes=versoes)
+    assert EVENTO.validate_json(EVENTO.dump_json(evento)) == evento
+
+
 def test_confianca_fora_do_intervalo():
     with pytest.raises(ValidationError):
         Classificacao(tarefa_id="t", tipo_documento=None, confianca_tipo=1.5, fase=None, confianca_fase=0)

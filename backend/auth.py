@@ -1,10 +1,7 @@
-"""Autenticação OAuth2 com Argon2, sessões que expiram e limite de tentativas (RNF01)."""
+"""Autenticação com Argon2, sessões que expiram e limite de tentativas no Redis (RNF01)."""
 from __future__ import annotations
 
 import hashlib
-import threading
-import time
-from collections import defaultdict, deque
 from typing import Any
 
 from argon2 import PasswordHasher
@@ -28,40 +25,6 @@ def verificar_senha(senha: str, senha_hash: str) -> bool:
         return False
 
 
-class LimitadorLogin:
-    """Limita tentativas falhas de login por identificador em janela deslizante."""
-
-    def __init__(self, max_tentativas: int = 5, janela_segundos: int = 900) -> None:
-        self.max_tentativas = max_tentativas
-        self.janela_segundos = janela_segundos
-        self._falhas: dict[str, deque[float]] = defaultdict(deque)
-        self._trava = threading.Lock()
-
-    @staticmethod
-    def _chave(identificador: str) -> str:
-        return hashlib.sha256(identificador.strip().lower().encode("utf-8")).hexdigest()
-
-    def permitir(self, identificador: str) -> bool:
-        agora = time.monotonic()
-        chave = self._chave(identificador)
-        with self._trava:
-            fila = self._falhas[chave]
-            while fila and agora - fila[0] >= self.janela_segundos:
-                fila.popleft()
-            return len(fila) < self.max_tentativas
-
-    def registrar_falha(self, identificador: str) -> None:
-        agora = time.monotonic()
-        chave = self._chave(identificador)
-        with self._trava:
-            self._falhas[chave].append(agora)
-
-    def limpar(self, identificador: str) -> None:
-        chave = self._chave(identificador)
-        with self._trava:
-            self._falhas.pop(chave, None)
-
-
 def extrair_bearer(autorizacao: str | None) -> str | None:
     if not autorizacao:
         return None
@@ -73,3 +36,16 @@ def extrair_bearer(autorizacao: str | None) -> str | None:
 
 def dependencias_auth_disponiveis(config: Any) -> bool:
     return bool(getattr(config, "database_url", "").strip())
+
+
+def limitar_tentativas(redis, identificador: str, *, limite: int = 5, janela: int = 900) -> None:
+    """Contador compartilhado entre processos; transação evita perder a expiração."""
+    from fastapi import HTTPException
+
+    chave = "auth:limite:" + hashlib.sha256(identificador.strip().lower().encode("utf-8")).hexdigest()
+    with redis.pipeline(transaction=True) as pipe:
+        pipe.incr(chave)
+        pipe.expire(chave, janela, nx=True)
+        total, _ = pipe.execute()
+    if total > limite:
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde alguns minutos.")

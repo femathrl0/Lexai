@@ -1,4 +1,8 @@
-import type { Evento } from "./eventos";
+import type { Evento, Versoes } from "./eventos";
+import { LeitorSSE } from "./sse.js";
+
+export type FonteCatalogo = { clt?: string; sumula?: string };
+export type PassoCatalogo = { texto: string; fonte: FonteCatalogo };
 
 export type FaseCatalogo = {
   id: string;
@@ -7,6 +11,9 @@ export type FaseCatalogo = {
   exige_advogado?: boolean;
   aviso_sumula_425?: string;
   proximos_passos_possiveis?: string[];
+  fase?: string | null;
+  passos?: PassoCatalogo[];
+  aprovado?: boolean;
 };
 
 export type ChecklistItem = {
@@ -14,9 +21,19 @@ export type ChecklistItem = {
   titulo?: string;
   fase?: string;
   itens: string[];
+  fonte?: FonteCatalogo;
+  aprovado?: boolean;
 };
 
+export function nomeFonteCatalogo(fonte: FonteCatalogo): string {
+  if (fonte.clt) return `CLT, Art. ${fonte.clt}`;
+  if (fonte.sumula) return `Súmula ${fonte.sumula} do TST`;
+  return "Fonte não informada";
+}
+
 export type FraseEvento = Extract<Evento, { tipo: "frase" }>;
+export type AvisoEvento = Extract<Evento, { tipo: "aviso" }>;
+export const AVISO_FIXO = "O Lexai explica o que o documento diz; não substitui advogado, Defensoria Pública ou o setor de atermação.";
 
 export type FonteAgrupada = {
   id: string;
@@ -33,8 +50,9 @@ export type DocumentoSessao = {
   etapaAtual: string;
   processando: boolean;
   frases: FraseEvento[];
-  avisos: string[];
+  avisos: AvisoEvento[];
   erro?: { mensagem: string; o_que_fazer: string };
+  versoes?: Versoes;
 };
 
 export function limparMarkdown(texto: string): string {
@@ -68,7 +86,7 @@ export function agruparFontes(frases: FraseEvento[]): FonteAgrupada[] {
       mapa.set(chave, {
         id: chave,
         fonte: f.fonte,
-        trecho_texto: limparTextoFonte(f.trecho_texto),
+        trecho_texto: f.trecho_texto,
         ordens: [f.ordem],
       });
     }
@@ -89,34 +107,59 @@ export function traduzirEtapa(etapa: string): string {
 }
 
 function headersAuth(token: string): HeadersInit {
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token && token !== "cookie" ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function fetchSessao(url: string, init?: RequestInit): Promise<Response> {
+  const resposta = await fetch(url, { ...init, credentials: "same-origin" });
+  if (resposta.status === 401) window.dispatchEvent(new Event("lexai:sessao-expirada"));
+  return resposta;
+}
+
+export async function lerTermos(): Promise<{ versao: string; texto: string }> {
+  const r = await fetch("/api/auth/termos");
+  if (!r.ok) throw new Error("Não foi possível carregar o aviso de privacidade.");
+  return r.json();
+}
+
+export async function iniciarVisitante(versao: string): Promise<{ expira_em: string }> {
+  const r = await fetch("/api/auth/visitante", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ termos_versao: versao }),
+  });
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}));
+    throw new Error(d.detail ?? "Não foi possível iniciar a sessão de visitante.");
+  }
+  return r.json();
 }
 
 export async function autenticar(
   modo: "login" | "registrar",
   email: string,
   senha: string,
-): Promise<{ conta_id: string; access_token: string }> {
+  termosVersao?: string,
+): Promise<{ conta_id: string; access_token: string; expira_em: string }> {
   const rota = modo === "login" ? "/api/auth/login" : "/api/auth/registrar";
   const r = await fetch(rota, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, senha }),
+    body: JSON.stringify({ email, senha, termos_versao: termosVersao }),
   });
   const dados = await r.json().catch(() => ({}));
   if (!r.ok) {
     throw new Error(dados.detail ?? "Não foi possível autenticar.");
   }
-  return dados;
+  return { ...dados, access_token: "cookie" };
 }
 
 export async function sairSessao(token: string): Promise<void> {
-  if (!token) return;
-  await fetch("/api/auth/logout", { method: "POST", headers: headersAuth(token) }).catch(() => {});
+  const r = await fetch("/api/auth/logout", { method: "POST", headers: headersAuth(token) });
+  if (!r.ok) throw new Error("Não foi possível encerrar a sessão. Tente novamente.");
 }
 
 export async function apagarDadosConta(token: string): Promise<void> {
-  const r = await fetch("/api/conta/meus-dados", { method: "DELETE", headers: headersAuth(token) });
+  const r = await fetchSessao("/api/conta/meus-dados", { method: "DELETE", headers: headersAuth(token) });
   if (!r.ok) {
     const dados = await r.json().catch(() => ({}));
     throw new Error(dados.detail ?? "Não foi possível apagar os dados.");
@@ -145,7 +188,7 @@ export async function enviarDocumentoApi(
   const corpo = new FormData();
   corpo.append("arquivo", arquivo);
   corpo.append("guardar", String(guardar));
-  const r = await fetch("/api/tarefas/documentos", {
+  const r = await fetchSessao("/api/tarefas/documentos", {
     method: "POST",
     headers: headersAuth(token),
     body: corpo,
@@ -162,7 +205,7 @@ export async function enviarPerguntaApi(
   token: string,
   documentoId?: string | null,
 ): Promise<{ tarefa_id: string; aviso: string }> {
-  const r = await fetch("/api/tarefas/perguntas", {
+  const r = await fetchSessao("/api/tarefas/perguntas", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headersAuth(token) },
     body: JSON.stringify({ pergunta, documento_id: documentoId ?? null }),
@@ -189,12 +232,25 @@ export function acompanharSSE(
   let timer: number | undefined;
   let controller = new AbortController();
 
+  const reconectar = () => {
+    if (cancelado || encerrado) return;
+    if (tentativas >= 8) {
+      encerrado = true;
+      callbacks.onErro?.("Conexão interrompida ao acompanhar a resposta. Tente novamente; os trechos já recebidos foram mantidos.");
+      return;
+    }
+    tentativas += 1;
+    timer = window.setTimeout(conectar, 1500);
+  };
+
   const conectar = async () => {
     if (encerrado || cancelado) return;
     controller = new AbortController();
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      const resp = await fetch(`/api/tarefas/${tarefaId}/eventos?ultimo_ordem=${ultimoOrdem}`, {
-        headers: { Accept: "text/event-stream", ...headersAuth(token) },
+      const resp = await fetchSessao(`/api/tarefas/${tarefaId}/eventos?desde=${ultimoOrdem}`, {
+        headers: { Accept: "text/event-stream", ...headersAuth(token),
+          ...(ultimoOrdem >= 0 ? { "Last-Event-ID": String(ultimoOrdem) } : {}) },
         signal: controller.signal,
       });
       if (!resp.ok || !resp.body) {
@@ -207,54 +263,41 @@ export function acompanharSSE(
         throw new Error(`HTTP ${resp.status}`);
       }
 
-      tentativas = 0;
-      const reader = resp.body.getReader();
+      reader = resp.body.getReader();
       const decoder = new TextDecoder("utf-8");
-      let buffer = "";
+      const sse = new LeitorSSE();
 
       while (!encerrado && !cancelado) {
         const { done, value } = await reader.read();
         if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const blocos = buffer.split(/\r?\n\r?\n/);
-        buffer = blocos.pop() ?? "";
-        for (const bloco of blocos) {
-          for (const linha of bloco.split(/\r?\n/)) {
-            if (!linha.startsWith("data:")) continue;
-            const bruto = linha.slice(5).trim();
-            if (!bruto) continue;
-            try {
-              const ev = JSON.parse(bruto) as Evento & { seq?: number };
-              // `seq` numera todos os eventos da tarefa (worker/publicacao.py); é o que o banco guarda em
-              // resultados.ordem. Na reconexão o backend reenvia só o que veio depois do último `seq` recebido.
-              if (typeof ev.seq === "number") {
-                if (ev.seq <= ultimoOrdem) continue; // já recebido antes da queda
-                ultimoOrdem = ev.seq;
-              }
-              callbacks.onEvento(ev);
-              if (ev.tipo === "concluido" || ev.tipo === "erro") {
-                encerrado = true;
-                return;
-              }
-            } catch {
-              // ignora frames SSE incompletos
-            }
+        for (const quadro of sse.receber(decoder.decode(value, { stream: true }))) {
+          if (quadro.evento === "sessao_expirada") {
+            encerrado = true;
+            window.dispatchEvent(new Event("lexai:sessao-expirada"));
+            return;
+          }
+          const ev = JSON.parse(quadro.dados) as Evento & { seq?: number };
+          // O cursor numera todos os eventos, inclusive avisos e status; Frase.ordem numera só frases.
+          const seq = quadro.id ?? ev.seq;
+          if (typeof seq === "number") {
+            if (seq <= ultimoOrdem) continue;
+            ultimoOrdem = seq;
+          }
+          tentativas = 0;
+          callbacks.onEvento(ev);
+          if (ev.tipo === "concluido" || ev.tipo === "erro") {
+            encerrado = true;
+            return;
           }
         }
       }
 
-      if (!encerrado && !cancelado && tentativas < 8) {
-        tentativas += 1;
-        timer = window.setTimeout(conectar, 1500);
-      }
+      reconectar();
     } catch {
-      if (cancelado || encerrado) return;
-      if (tentativas < 8) {
-        tentativas += 1;
-        timer = window.setTimeout(conectar, 1500);
-      } else {
-        callbacks.onErro?.("Conexão interrompida ao acompanhar a resposta.");
-      }
+      reconectar();
+    } finally {
+      await reader?.cancel().catch(() => {});
+      reader?.releaseLock();
     }
   };
 

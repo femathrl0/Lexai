@@ -23,3 +23,5 @@ class Versoes(Contrato):
     modelos: dict[str, str] = Field(default_factory=dict, description="nome do modelo -> versão no MLflow")
     prompt: str | None = None
     indices: dict[str, str] = Field(default_factory=dict, description="corpus_juridico/trechos_usuario -> versão")
+    motor: str | None = Field(default=None, description="identificador do motor que produziu a resposta")
+    prompt_sha256: str | None = Field(default=None, description="SHA-256 do prompt em uso, quando informado pelo produtor")
