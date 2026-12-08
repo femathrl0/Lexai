@@ -14,13 +14,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
-
+from comum.catalogo import carregar
 from contratos import Classificacao
 from contratos.eventos import Frase
 
 RAIZ = Path(__file__).resolve().parents[2]
-PASTA = RAIZ / "corpus" / "catalogo"
 LEGISLACAO = RAIZ / "dados" / "processed" / "legislacao" / "legislacao_artigos_completos.json"
 JURISPRUDENCIA = RAIZ / "corpus" / "jurisprudencia" / "recorte_demo.jsonl"
 
@@ -70,13 +68,6 @@ def resolver(fonte: dict) -> Fonte:
         s = _sumulas()[f"tst-sum-{fonte['sumula']}"]
         return Fonte(id=s["id"], nome=s["fonte"], texto=s["texto"])
     raise KeyError(f"fonte sem tipo conhecido: {fonte}")
-
-
-@lru_cache(maxsize=1)
-def carregar() -> tuple[dict, dict]:
-    fases = yaml.safe_load((PASTA / "fases.yml").read_text(encoding="utf-8"))
-    checklists = yaml.safe_load((PASTA / "checklists.yml").read_text(encoding="utf-8"))
-    return fases, checklists
 
 
 def _sem_acento(texto: str) -> str:

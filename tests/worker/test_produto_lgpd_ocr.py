@@ -62,7 +62,7 @@ class TestProdutoLGPDOCR(unittest.TestCase):
     def test_catalogos_rf05_rf08_e_quarentena_v3_6(self):
         fases = carregar_catalogo_fases()
         checks = carregar_checklists_provas()
-        self.assertTrue(any(f.get("exige_advogado") for f in fases["fases"]))
+        self.assertTrue(any(p["fonte"] == {"sumula": "425"} for f in fases["fases"] for p in f["passos"]))
         self.assertGreaterEqual(len(checks["por_pedido"]), 4)
         self.assertIn("dispositivo", GLOSSARIO_TRABALHISTA)
 
@@ -87,10 +87,10 @@ class TestProdutoLGPDOCR(unittest.TestCase):
         arm = ArmazenamentoOriginais(
             endpoint="minio:9000", access_key="a", secret_key="b", chave_cripto="k", cliente=fake_minio
         )
-        with tempfile.NamedTemporaryFile(suffix=".pdf") as tmp:
-            tmp.write(b"%PDF-1.4")
-            tmp.flush()
-            chave = arm.guardar_original("conta-1", "t1", tmp.name)
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = Path(pasta) / "teste.pdf"
+            arquivo.write_bytes(b"%PDF-1.4")
+            chave = arm.guardar_original("conta-1", "t1", str(arquivo))
         self.assertIn(chave, fake_minio.objs)
 
         db = _FakeDB()
@@ -101,8 +101,10 @@ class TestProdutoLGPDOCR(unittest.TestCase):
         achados = ler_trechos_usuario(db, "conta-1")
         self.assertEqual(len(achados), 1)
 
-        resumo = apagar_dados_usuario(db, "conta-1", armazenamento=arm)
-        self.assertEqual(resumo["originais_removidos"], 1)
+        resumo = apagar_dados_usuario(db, "conta-1")
+        self.assertEqual(resumo["conta_removida"], 1)
+        self.assertIn(chave, fake_minio.objs)
+        self.assertEqual(arm.apagar_usuario("conta-1"), 1)
         self.assertEqual(fake_minio.objs, {})
         self.assertTrue(any("DELETE FROM contas" in sql for sql, _ in db.sqls))
 

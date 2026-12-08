@@ -13,6 +13,17 @@ jobs:
   python:
     name: Lint, contratos, isolamento e testes
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lexai_testes
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lexai_testes"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -20,7 +31,7 @@ jobs:
       - run: uv python install 3.12
       - name: Ambiente travado — uv.lock em dia com o pyproject
         run: uv lock --check
-      - run: uv sync --frozen --group dev --group backend --group legado
+      - run: uv sync --frozen --group dev --group backend --group legado --group avaliacao-ocr
       - run: uv run ruff check .
       - name: Tipos (mypy) nos módulos de modelo
         run: uv run mypy
@@ -30,10 +41,16 @@ jobs:
         run: uv run python -m treino.esquemas
       - name: Portão — conjunto de teste congelado (Eng. de ML)
         run: uv run python -m treino.teste_congelado
+      - name: Portão — inventário e evidências do acervo
+        run: uv run python -m avaliacao.auditar_acervo --conferir
       - name: Portão — regressão de modelo e erros graves (Eng. de ML)
         run: uv run python -m treino.portao_regressao
       - name: Testes (sem serviços externos) com cobertura
         run: uv run pytest -q -m "not integracao" --cov --cov-report=term --cov-report=xml
+      - name: Portão — autenticação, privacidade e replay SSE com PostgreSQL
+        env:
+          LEXAI_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lexai_testes
+        run: uv run pytest tests/backend -m integracao -q
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: cobertura, path: coverage.xml }
@@ -59,4 +76,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
+      - run: npm test
       - run: npm run build

@@ -63,8 +63,12 @@ class GravadorPostgres:
         try:
             c = self._conectar()
             with c.transaction():
-                c.execute("INSERT INTO tarefas (id, fila, estado) VALUES (%s, %s, %s) "
-                          "ON CONFLICT (id) DO UPDATE SET estado = EXCLUDED.estado", (tarefa_id, fila, estado))
+                # Só a API cria tarefas com dono e prazo. Nunca recria tarefa excluída/expirada.
+                row = c.execute("UPDATE tarefas SET estado = %s WHERE id = %s "
+                                "AND (expira_em IS NULL OR expira_em > now()) RETURNING id",
+                                (estado, tarefa_id)).fetchone()
+                if not row:
+                    return
                 c.execute("INSERT INTO resultados (tarefa_id, ordem, evento, versoes) VALUES (%s, %s, %s, %s) "
                           "ON CONFLICT DO NOTHING",
                           (tarefa_id, seq, json.dumps(corpo, ensure_ascii=False),
@@ -103,6 +107,8 @@ def mensagem(seq: int, evento: Evento) -> str:
 def publicar(redis: Redis, tarefa_id: str, evento: Evento, gravar: Gravador | None = None,
              fila: str = DOCUMENTOS) -> int:
     """Grava e publica um evento; devolve o `seq` dele."""
+    if redis.exists(f"apagada:{tarefa_id}"):
+        return 0
     seq = proximo_seq(redis, tarefa_id)
     (gravar or gravador_padrao())(tarefa_id, seq, evento, fila)
     redis.publish(canal_tarefa(tarefa_id), mensagem(seq, evento))

@@ -187,7 +187,7 @@ Os testes de `tests/agentes/` (24 desde 19/11) usam agentes simulados e rodam no
 | Pendência | O que mudou | Evidência |
 |---|---|---|
 | Art. 477 fora do topo da demo_01 | Expansão da consulta (palavras da pessoa → termos da lei), reranker lendo a janela relevante de artigos longos, súmula priorizada sobre ementa, ADCT com rótulo próprio | Recuperação sem LLM: **10/11** perguntas com todas as fontes esperadas (8/11 sem a expansão); art. 477 em 1º na demo_01; gestante com art. 391-A, ADCT art. 10 e Súmula 244 (`avaliacao/agentes/resultados/2026-11-19_recuperacao.md`) |
-| Jurisprudência no buscador local | Recorte anonimizado: 349 súmulas vigentes do TST + 203 ementas do TRT-10 (`corpus/jurisprudencia/`) | Relatório de anonimização com contagens; teste sem resíduo de CPF, CNPJ, processo e e-mail |
+| Jurisprudência no buscador local | Recorte anonimizado: 302 súmulas do TST + 203 ementas do TRT-10 (`corpus/jurisprudencia/`) | Relatório de anonimização com contagens; teste sem resíduo de CPF, CNPJ, processo e e-mail |
 | Prompts | `analise/v2` e `comunicacao/v2` (todas as partes da pergunta; regra de categoria só quando perguntada; manter responsável e condição) | A medir na próxima bateria com LLM |
 | Limiar do NLI | Pares-ouro v1 (105 pares) + regra de números e prazos antes do NLI; limiar 0,5 → **0,75** | Precisão 0,83 → 0,875 com recall 0,65 → 0,62 (`…_calibracao_nli.md`). O portão de 0,90 não foi atingido |
 | Revisão jurídica | As 29 frases liberadas avaliadas e `pontos_esperados` escritos para demo_* e arm_* | `avaliacao/agentes/revisao_curadoria_2026-11-19.md` (aguarda aceite da Laisa) |

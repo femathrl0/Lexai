@@ -8,7 +8,9 @@ métricas, limitações e riscos.
   de lei ou jurisprudência que as sustenta (`docs/agentes/arquitetura.md`, seções 1 e 3).
 - **Fora do escopo:** dizer o que a pessoa deve fazer, prometer resultado, analisar o caso individual, tratar de outra
   jurisdição ou de assunto fora do Direito do Trabalho. A Triagem responde esses casos com texto fixo, sem chamar a LLM
-  (`docs/agentes/arquitetura.md`, seção 3).
+  (`docs/agentes/arquitetura.md`, seção 3). Também fora do escopo: calcular valores do caso concreto e orientar
+  estratégia em recursos e execução; nessas fases, só a explicação do documento enviado
+  ([#6](https://github.com/femathrl0/Lexai/issues/6)).
 - **Dados:** corpus de leis, súmulas do TST e ementas do TRT-10 (`docs/agentes/arquitetura.md`, seção 3). Avaliação
   com 15 perguntas (`avaliacao/agentes/perguntas_demo.jsonl`), 7 de teste e 9 de desenvolvimento para legislação
   (`avaliacao/resultados/metricas_finais_ia.md`), 16 de jurisprudência com gabarito em rascunho
@@ -85,6 +87,8 @@ Consequência: nenhum juiz LLM deve ser lido como prova de correção jurídica.
 | Alucinação | Frase com regra, prazo ou número que o trecho não diz | Saída ligada a `trecho_id`, regras de saída e NLI | Contradições sutis ainda passam (ver adversariais); a revisão jurídica não foi feita |
 | Recusa errada | Recusar pergunta informativa, ou responder consulta individual | Triagem por regras: 15/15 na bateria; F1 1,0 em 35 casos reais e 0,908 em 140 casos de rascunho, com 1 erro grave (`treino/relatorios/intencao.json`) | Formulações novas de aconselhamento disfarçado |
 | Injeção de instrução | Texto do usuário ou de documento tenta mudar as regras | A Triagem remove tentativas de injeção (`docs/agentes/arquitetura.md`, seção 3) | Não há medição de ataque neste card |
+| Norma desatualizada | Súmula anterior à lei nova apresentada como regra atual (as súmulas do TST da base são anteriores à Reforma de 2017; a EC 141/2026 muda a jornada de forma progressiva a partir de 16/12/2026) | Não há alerta de lei posterior nos agentes (`worker/evidencia/agentes/`); o motor A tem (`worker/evidencia/precedentes_lei_posterior.json`) | Levar o alerta de lei posterior e a quarentena para a Pesquisa do motor B |
+| Prazo errado | Uma resposta sobre prazo de recurso com erro faz a pessoa perder o prazo, sem volta | Caso `art542` no portão de regressão de fidelidade ([#134](https://github.com/femathrl0/Lexai/issues/134)) | Toda resposta sobre prazo deve encaminhar a conferência da contagem a advogado, Defensoria Pública ou Vara |
 
 ## Versão e registro
 
@@ -94,4 +98,5 @@ Consequência: nenhum juiz LLM deve ser lido como prova de correção jurídica.
 - **Run do MLflow / estágio:** em uso no app. O modelo `lexai-motor` está previsto no desenho de MLOps e ainda não
   está registrado (`docs/superpowers/specs/2026-12-03-mlops-design.md`).
 - **Resultado do portão entre motores:** **pendente** (Felipe preenche após 08/12).
-- **Aprovação da Curadoria:** pendente.
+- **Aprovação da Curadoria:** uso pretendido, fora do escopo e riscos aprovados por Laisa em 04/12/2026, com os acréscimos de
+  norma desatualizada, prazo errado e do fora do escopo ([#95](https://github.com/femathrl0/Lexai/issues/95)).

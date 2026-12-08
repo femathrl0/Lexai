@@ -11,8 +11,10 @@
 from __future__ import annotations
 
 import os
+import time
 
 from redis import Redis
+from redis.exceptions import WatchError
 
 from contratos.agentes import DocumentoAnalisado
 
@@ -31,7 +33,22 @@ def gravar(redis: Redis, usuario_id: str, documento_id: str, documento: Document
     if not usuario_id or not documento_id:
         raise ValueError("trechos do usuário exigem o id do usuário e do documento")
     documento = documento.model_copy(update={"trechos": documento.trechos[:MAXIMO_TRECHOS]})
-    redis.set(_chave(usuario_id, documento_id), documento.model_dump_json(), ex=prazo_s())
+    while True:
+        try:
+            with redis.pipeline() as pipe:
+                pipe.watch(f"apagada:{documento_id}")
+                if pipe.exists(f"apagada:{documento_id}"):
+                    return
+                prazo = pipe.get(f"privacidade:{documento_id}")
+                ttl = min(prazo_s(), int(float(prazo) - time.time())) if prazo else prazo_s()
+                if ttl <= 0:
+                    return
+                pipe.multi()
+                pipe.set(_chave(usuario_id, documento_id), documento.model_dump_json(), ex=ttl)
+                pipe.execute()
+                return
+        except WatchError:
+            continue
 
 
 def ler(redis: Redis, usuario_id: str, documento_id: str) -> DocumentoAnalisado | None:

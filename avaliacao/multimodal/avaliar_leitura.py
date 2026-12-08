@@ -178,13 +178,27 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--conjunto", type=Path, default=CONJUNTO)
     ap.add_argument("--sufixo", default="")
+    ap.add_argument("--fotos-reais", type=Path, help="pasta da coleta #88 com gabarito.json; compara em uso e candidato")
     a = ap.parse_args()
-    r = avaliar(a.conjunto)
+    if a.fotos_reais:
+        from .fotos_grupo import avaliar_fotos
+        from .fotos_grupo import relatorio_md as relatorio_real
+
+        try:
+            r = avaliar_fotos(a.fotos_reais)
+        except (ValueError, FileNotFoundError, ImportError) as erro:
+            ap.exit(2, f"Avaliação não concluída: {erro}\n")
+        markdown = relatorio_real(r)
+        nome = "fotos_reais"
+    else:
+        r = avaliar(a.conjunto)
+        markdown = relatorio_md(r)
+        nome = "leitor_sintetico"
     RESULTADOS.mkdir(parents=True, exist_ok=True)
-    base = RESULTADOS / f"{r['data']}_leitor_sintetico{a.sufixo}"
+    base = RESULTADOS / f"{r['data']}_{nome}{a.sufixo}"
     (base.parent / (base.name + ".json")).write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
-    (base.parent / (base.name + ".md")).write_text(relatorio_md(r), encoding="utf-8")
-    print("\n" + relatorio_md(r))
+    (base.parent / (base.name + ".md")).write_text(markdown, encoding="utf-8")
+    print("\n" + markdown)
 
 
 if __name__ == "__main__":

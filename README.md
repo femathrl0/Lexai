@@ -59,7 +59,33 @@ make frontend  # http://127.0.0.1:5173
 
 Depois: ler o [guia de anotação](avaliacao/README.md) e anotar dez documentos; combinar com o par um horário fixo de revisão.
 
+### Atualização de autenticação e privacidade (#92 e #93)
+
+Aplique `uv run alembic upgrade head` (migração `0004`) antes de atualizar backend e worker juntos. Sessões antigas sem a versão do aviso exigem novo login. Sirva frontend e API pela mesma origem; em produção, use HTTPS e `LEXAI_AMBIENTE=producao` para o cookie Secure. A guarda exige MinIO disponível e chave de cifra configurada. A migração expira as sessões antigas de visitante porque jobs anteriores podiam conter o token. A pessoa pode iniciar uma nova sessão de visitante.
+
+A exclusão grava as referências necessárias em `limpezas_pendentes` na mesma transação que remove os dados do PostgreSQL. Após o commit, o backend limpa a fila, o cache e os arquivos. O expurgo repete operações pendentes a cada 30 segundos. HTTP 202 ao excluir a conta indica que ainda há limpeza externa pendente. Antes de reverter a migração, confira se a tabela está vazia.
+
+Os testes comuns incluem as políticas de aceite, limites e isolamento. Para testar também cadastro, exclusão, expiração, consentimento e replay SSE com banco real, aponte `LEXAI_TEST_DATABASE_URL` para um PostgreSQL de testes e rode `uv run pytest tests/backend/test_privacidade_postgres.py -m integracao -q`. Cada teste usa um schema próprio, removido ao terminar; esse conjunto não exige pgvector. O CI executa esses testes com PostgreSQL 17. A [decisão 0017](docs/decisoes/0017-sessoes-e-privacidade.md) registra o comportamento e os limites.
+
+## Demo: interface, reconexão e coleta de fotos (#86, #87, #88)
+
+O resumo mantém cada explicação ao lado do trecho literal e da fonte; no celular, o trecho aparece logo abaixo. As seis etapas vêm dos eventos `status`; recusa, nova foto, ausência de fonte e encaminhamento aparecem como avisos. O aviso de limites do Lexai permanece visível em todas as telas.
+
+O SSE aceita `?desde=N`, o alias anterior `?ultimo_ordem=N` e o cabeçalho `Last-Event-ID`; usa o maior cursor informado. A inscrição no canal acontece antes do snapshot do banco, para cobrir a corrida entre replay e eventos novos. As mensagens levam `id: <seq>` e duplicatas são descartadas. `npm test`, em `frontend/`, verifica reconexão, UTF-8 dividido entre chunks, duplicatas e esgotamento de tentativas.
+
+Para a coleta #88, rode `uv run python -m avaliacao.multimodal.fotos_grupo preparar`: gera quatro PDFs para imprimir e `dados/raw/fotos_grupo/COLETA.md`, com um roteiro de 20 capturas e o `gabarito.json`. O comando preserva uma coleta já existente. Fotografe somente as folhas fictícias indicadas; copie cada imagem para o nome previsto e marque `capturada: true`. `uv run python -m avaliacao.multimodal.fotos_grupo validar` verifica se a coleta está pronta. PDFs e fotos ficam fora do Git.
+
+Depois da coleta, instale os motores de ambos os leitores e rode `uv run --group avaliacao-ocr --group ocr python -m avaliacao.multimodal.avaliar_leitura --fotos-reais dados/raw/fotos_grupo`. A comparação usa as mesmas páginas como referência e gera JSON/Markdown em `avaliacao/multimodal/resultados/`, com CER/WER das fotos aceitas, recusas, versões dos pacotes e hashes das imagens e PDFs. Motor indisponível interrompe a avaliação. Sem fotos reais, não há métricas nem aprovação do portão #35; a escolha das três fotos da demo continua pendente.
+
+## Catálogo e origem das respostas (#127 e #128)
+
+Backend e worker usam os catálogos com fontes de `corpus/catalogo/`, pelo carregador comum em `comum/catalogo.py`; a tela conserva os textos, fases, referências e o estado de revisão jurídica do worker. Os detalhes estão em [`corpus/README.md`](corpus/README.md).
+
+Ao receber `concluido`, o chat e o resumo do documento guardam `versoes` e mostram o bloco fechado “De onde veio esta resposta”. Ele exibe somente os metadados informados: motor, corpus/índices, identificador do prompt, hash e modelos. Os campos `motor` e `prompt_sha256` são opcionais no contrato; o frontend não tenta adivinhá-los quando o produtor não os envia. Pergunta, documento, e-mail e campos desconhecidos não entram nesse bloco. `npm test` cobre essa separação e as respostas antigas sem os campos novos.
+
 ## Como o trabalho anda
+
+O [datasheet do acervo](docs/datasheet.md) (#36) e o [relatório de dados](docs/relatorio_dados.md) (#43) documentam os dados disponíveis, a proveniência e as limitações de anonimização, anotação e coleta. A evidência agregada fica em `docs/evidencias/acervo.json`. Rode `uv run python -m avaliacao.auditar_acervo --conferir` para conferir os dados versionados sem regravar a evidência; essa checagem também faz parte do CI. Contagens e hashes não representam aprovação da Curadoria ou comprovação de anonimização completa.
 
 - Toda tarefa nasce de um entregável da semana e vira issue (milestone `Semana N`, label do cargo e do requisito).
 - **PR pequeno**, uma branch por tarefa; o par revisa em até um dia útil; CI verde + aprovação = entra.
@@ -89,7 +115,7 @@ Depois: ler o [guia de anotação](avaliacao/README.md) e anotar dez documentos;
 
 ## Origem
 
-Este repositório reorganiza, no layout do manual, todo o trabalho desenvolvido em [`paiva-l/lex_clt.ai`](https://github.com/paiva-l/lex_clt.ai) até a tag `v3.6` (commit `ca77933`, 2026-12-03): RAG de legislação (26 normas com EC 141/2026 e nota do divisor LC 150, `ec141_2026_notas_divisor`, Recall@3 = 1,00 no dev), base reduzida e indexada de jurisprudência (20.000 docs / 303.257 chunks), base de precedentes do TST (`lex_precedentes`: 1.493 registros / 1.268 chunks), geração em duas etapas com tool calling (`v3.6`), guardas v3, juiz Gemma 3 27B/12B, serviço streaming standalone (`scripts/servir_lexia.py`) e protótipo multiagentes LangGraph (`worker/evidencia/multiagentes/`). Os documentos originais estão em [`docs/legado/`](docs/legado/); o mapa de migração está em [`docs/legado/MIGRACAO.md`](docs/legado/MIGRACAO.md).
+Este repositório reorganiza, no layout do manual, todo o trabalho desenvolvido em [`paiva-l/lex_clt.ai`](https://github.com/paiva-l/lex_clt.ai) até a tag `v3.6` (commit `ca77933`, 2026-12-03): RAG de legislação (26 normas com EC 141/2026 e nota do divisor LC 150, `ec141_2026_notas_divisor`, Recall@3 = 1,00 no dev), base reduzida e indexada de jurisprudência (20.000 docs / 303.257 chunks), base de precedentes do TST (`lex_precedentes`: 1.493 registros / 1.268 chunks), geração em duas etapas com tool calling (`v3.6`), guardas v3, juiz Gemma 3 27B/12B, serviço streaming standalone (`scripts/servir_lexia.py`) e protótipo multiagentes LangGraph (`worker/evidencia/multiagentes/`). Como o motor v3.6 funciona e como evoluiu: [`docs/motor-v36.md`](docs/motor-v36.md). Os documentos originais estão em [`docs/legado/`](docs/legado/); o mapa de migração está em [`docs/legado/MIGRACAO.md`](docs/legado/MIGRACAO.md).
 
 > O app explica o que o documento diz; não substitui advogado, Defensoria Pública ou o setor de atermação.
 

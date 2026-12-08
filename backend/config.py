@@ -18,7 +18,10 @@ class Config(BaseSettings):
     database_url: str = ""
     sessao_minutos: int = 60
     segredo_sessao: str = "troque-este-segredo"
-    max_tentativas_login: int = 5
+    max_tentativas_login: int = Field(5, ge=1)
+    max_falhas_ip: int = Field(100, ge=1)
+    max_cadastros_ip: int = Field(60, ge=1)
+    max_visitantes_ip: int = Field(120, ge=1)
     # prazo de exclusão do original guardado com opt-in (RETENCAO_DIAS ou, no .env.example, PRAZO_GUARDA_DIAS)
     retencao_dias: int = Field(30, validation_alias=AliasChoices("retencao_dias", "prazo_guarda_dias"))
     # Entrada do documento: com MinIO o arquivo vai para o bucket de entrada e a fila leva a chave do objeto (backend e

@@ -10,7 +10,7 @@ Data: 27/11/2026 · Conduz: Felipe (Eng. de ML e MLOps), issue #21 · **Status: 
 | Ganho do reranker | nDCG@5 0,956 contra 0,950 do híbrido e 0,419 da palavra-chave ([benchmark](../../treino/relatorios/benchmark_rerankers.md)) | Atende (legislação) |
 | Ganho do verificador | Validação completa: precisão 0,912 / recall 0,912 no limiar 0,55 (só o NLI: 0,816); 105 pares-ouro em rascunho ([calibração](../../avaliacao/agentes/resultados/2026-11-24_calibracao_nli_E_janela_lexical_20.md)) | Atende, com rótulos a aceitar |
 | Benchmark de outros NLI | `treino/benchmark_nli.py` (baseline lexical + 3 candidatos, mesmo julgamento da Validação) | **Pendente**: na CPU leva horas por modelo; rodar no M4 (`make benchmark-nli DEVICE=mps`) |
-| BERTimbau + LoRA × baseline | `treino/lora_tipo.py` com a regra da 0004 | **Pendente**: rodada completa no M4 (`make lora-tipo`) |
+| BERTimbau + LoRA × baseline | `treino/lora_tipo.py` com a regra da 0004; rodada no M4 em 04/12 com 1 época e lote 8 (desvio do `params.yaml`: 3 épocas, lote 16): F1 macro 0,927 na validação contra 0,962 do TF-IDF + LR, fase trocada 29 ([relatório](../../treino/relatorios/lora_tipo.md)) | Atende: **não promove** (ganho -0,035 < +0,02); fica o baseline TF-IDF + LR |
 | Baselines do segmentador e do resultado | Segmentador sem títulos: TF-IDF + LR F1 0,92 × regra de posição 0,60 ([relatório](../../treino/relatorios/segmentador.md)); resultado do recurso: regras F1 0,982 / 1 troca grave × TF-IDF 0,977 / 5 ([relatório](../../treino/relatorios/resultado_pedido.md)) | Atende (rótulo prata) |
 | Portão de regressão no CI | `treino/portao_regressao.py` no `ci.yml` | Atende |
 

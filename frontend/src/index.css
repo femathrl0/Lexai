@@ -237,7 +237,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .notice-box strong { font-size: 12px; }.notice-box p { color: #706a5e; font-size: 10.5px; margin: 5px 0 0; line-height: 1.55; }
 
 footer { display: flex; justify-content: space-between; padding: 16px 34px; color: #8a9591; font-size: 8.5px; border-top: 1px solid #e2e7e4; }
-.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(9, 31, 26, .58); backdrop-filter: blur(4px); }
+.modal-backdrop { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 20px; background: transparent; overflow-y: auto; }
+.modal-backdrop[open] { display: grid; place-items: safe center; }
+.modal-backdrop::backdrop { background: rgba(9, 31, 26, .58); backdrop-filter: blur(4px); }
+.upload-camera { min-height: 44px; padding: 0 12px; text-decoration: underline; color: #225746; }
+.modal :focus-visible { outline: 3px solid #216b55; outline-offset: 3px; }
+.modal .dropzone strong { overflow-wrap: anywhere; max-width: 100%; }
 .modal { width: min(430px, 100%); background: white; border-radius: 16px; padding: 29px; position: relative; box-shadow: 0 22px 70px rgba(8, 30, 24, .25); text-align: center; }
 .modal-close { position: absolute; right: 14px; top: 14px; width: 32px; height: 32px; border: 0; border-radius: 8px; display: grid; place-items: center; color: #66736e; background: #f3f5f3; }
 .modal-icon { margin: 0 auto 14px; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 13px; background: #def0e8; color: #1f6d59; }
@@ -270,6 +275,44 @@ footer { display: flex; justify-content: space-between; padding: 16px 34px; colo
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Demo: cada explicação permanece ao lado do trecho que a fundamenta. */
+.evidence-list { display: grid; }
+.evidence-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-block: 20px; }
+.evidence-row + .evidence-row { border-top: 1px solid var(--line); }
+.evidence-row p { font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.evidence-explanation > span { display: block; font-size: 14px; font-weight: 600; color: #52665d; margin-bottom: 8px; }
+.evidence-quote { margin: 0; min-width: 0; padding: 16px; background: #f1f5f2; border-radius: 12px; }
+.evidence-quote cite { display: block; font-size: 14px; line-height: 1.5; font-style: normal; font-weight: 700; color: var(--forest); margin-bottom: 8px; overflow-wrap: anywhere; }
+.evidence-quote p { white-space: pre-wrap; }
+.analysis-progress { display: grid; gap: 8px; margin-top: 20px; font-size: 14px; color: #354943; }
+.analysis-progress progress { width: 100%; height: 10px; accent-color: var(--green); }
+.analysis-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.analysis-stages .stage-copy strong, .analysis-stages .stage-copy span { font-size: 14px; }
+.stage.error .stage-dot { border-color: #96362e; color: #96362e; }
+.response-warning, .response-error { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+.response-warning { background: #fff5df; color: #644816; }
+.response-error { background: #fcece8; color: #812d25; }
+.response-warning p, .response-error p { margin: 4px 0 0; }
+.response-origin { margin-top: 16px; color: #52665d; font-size: 14px; line-height: 1.6; }
+.response-origin summary { cursor: pointer; padding-block: 8px; }
+.response-origin summary:focus-visible { outline: 3px solid #b57925; outline-offset: 3px; }
+.response-origin dl { margin: 8px 0; display: grid; gap: 10px; }
+.response-origin dt { font-weight: 600; color: #354943; }
+.response-origin dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.catalog-steps { margin: 12px 0; padding-left: 20px; display: grid; gap: 12px; }
+.catalog-steps p { margin: 0; }
+.catalog-steps span, .catalog-source { display: block; font-size: 14px; color: #52665d; }
+.catalog-review { font-size: 14px; line-height: 1.6; color: #644816; }
+.legal-notice { position: fixed; z-index: 45; inset: auto 0 0; padding: 10px 20px; background: #123d35; color: white; font-size: 14px; line-height: 1.5; text-align: center; }
+:root { --legal-notice-space: 64px; }
+body { padding-bottom: var(--legal-notice-space); }
+.nav-sidebar, .chat-sidebar { bottom: var(--legal-notice-space); }
+.modal-backdrop { padding-bottom: calc(var(--legal-notice-space) + 24px); }
+@media (max-width: 700px) {
+  .evidence-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .legal-notice { padding: 10px 16px; text-align: left; }
 }
 
 @media (max-width: 1250px) {

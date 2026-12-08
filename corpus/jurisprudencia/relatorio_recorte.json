@@ -13,8 +13,8 @@
       "licenca": "CC BY 4.0"
     }
   },
-  "total": 552,
-  "sumulas": 349,
+  "total": 505,
+  "sumulas": 302,
   "ementas": 203,
   "ementas_por_tema": {
     "verbas_rescisorias": 25,
@@ -39,5 +39,18 @@
   "mascaras_aplicadas": {
     "processo": 14
   },
-  "regra": "ementa com indício de nome de pessoa/empresa ou dado de saúde é descartada; CPF, CNPJ, processo, e-mail e telefone são mascarados; cabeçalho do inteiro teor nunca entra"
+  "regra": "ementa com indício de nome de pessoa/empresa ou dado de saúde é descartada; CPF, CNPJ, processo, e-mail e telefone são mascarados; cabeçalho do inteiro teor nunca entra",
+  "situacao_sumulas": {
+    "catalogo": "worker/evidencia/situacao_precedentes.json",
+    "catalogo_sha256": "143dcd26047238a69c24bc35f01c6f8af9c1377e1accf6c552ba4d8a06edfe6c",
+    "alertas": "worker/evidencia/precedentes_lei_posterior.json",
+    "alertas_sha256": "959d2d6d00fa071cfb0a683bc63b8418ee491e7f6e019fcb2e4db3f8fa888c58",
+    "sumulas_retiradas": {
+      "cancelada": 29,
+      "cancelamento_noticiado": 16,
+      "suspensa": 2
+    },
+    "sumulas_com_alerta_de_lei_posterior": 13,
+    "regra": "súmula cancelada, suspensa ou em quarentena (cancelamento noticiado) sai; súmula anterior a lei nova recebe o alerta de lei posterior (Curadoria, issue #13)"
+  }
 }

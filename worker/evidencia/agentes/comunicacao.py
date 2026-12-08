@@ -18,25 +18,29 @@ PROMPT_ID = os.getenv("LEXAI_PROMPT_COMUNICACAO", "comunicacao/v2")
 PROMPT = (Path(__file__).resolve().parents[3] / "prompts" / f"{PROMPT_ID}.md").read_text(encoding="utf-8")
 PROMPT_SHA256 = sha256(PROMPT.encode()).hexdigest()
 
-# Glossário do manual + termos frequentes nas respostas. A Curadoria revisa as definições.
+# Glossário do manual + termos frequentes nas respostas. Revisado pela Curadoria em 04/12/2026 (#95).
 GLOSSARIO = {
     "dispositivo": "parte final da decisão, onde o juiz diz o que foi decidido",
     "fundamentação": "parte em que o juiz explica as razões da decisão",
     "procedente": "pedido aceito pelo juiz",
     "improcedente": "pedido recusado pelo juiz",
-    "parcialmente procedente": "pedido aceito em parte",
-    "súmula": "entendimento consolidado do TST sobre um tema",
+    "parcialmente procedente": ("pedido aceito só em parte; quando a sentença diz 'julgo parcialmente procedentes os "
+                                "pedidos', quer dizer que alguns pedidos foram aceitos e outros negados"),
+    "súmula": ("resumo do entendimento firmado por um tribunal (na área trabalhista, em geral o TST) sobre um tema; "
+               "orienta os juízes, mas não é lei"),
     "verbas rescisórias": "valores pagos ao trabalhador quando o contrato termina",
     "aviso prévio": "comunicação antecipada do fim do contrato, ou o pagamento que a substitui",
     "rescisão": "fim do contrato de trabalho",
-    "justa causa": "falta grave que permite encerrar o contrato sem algumas verbas",
+    "justa causa": ("falta grave do trabalhador, prevista em lei (art. 482 da CLT), que permite à empresa encerrar o "
+                    "contrato sem pagar algumas verbas, como aviso prévio, 13º e férias proporcionais e a multa do FGTS"),
     "FGTS": "Fundo de Garantia do Tempo de Serviço, depósito mensal feito pelo empregador",
     "CTPS": "Carteira de Trabalho e Previdência Social",
     "prescrição": "perda do prazo para cobrar um direito na Justiça",
     "reclamante": "quem entrou com a ação (em geral, o trabalhador)",
     "reclamada": "quem é processado (em geral, o empregador)",
     "estabilidade": "período em que o trabalhador não pode ser dispensado sem justa causa",
-    "insalubridade": "trabalho exposto a agentes que fazem mal à saúde",
+    "insalubridade": ("trabalho exposto a agentes nocivos à saúde acima dos limites fixados pelo Ministério do "
+                      "Trabalho; pode dar direito a adicional"),
 }
 
 
