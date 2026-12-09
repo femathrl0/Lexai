@@ -42,7 +42,7 @@ describe("cada tipo de evento (contratos/eventos.py) muda o documento", () => {
 
 describe("frases depois de uma reconexão", () => {
   test("fora de ordem: aparecem na ordem certa", () => {
-    expect(aplicar([frase(2), frase(0), frase(1)]).frases.map((f) => f.ordem)).toEqual([0, 2, 1]);   // quebrado de propósito (PR #153): o CI tem de ficar vermelho
+    expect(aplicar([frase(2), frase(0), frase(1)]).frases.map((f) => f.ordem)).toEqual([0, 1, 2]);
   });
   test("repetidas: aparecem uma vez só", () => {
     expect(aplicar([frase(0), frase(1), frase(0), frase(1), frase(2)]).frases.map((f) => f.ordem)).toEqual([0, 1, 2]);
