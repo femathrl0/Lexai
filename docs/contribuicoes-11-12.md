@@ -16,7 +16,7 @@ Além destas, a Laysa continua com a checagem das aprovações jurídicas (#95).
 | João (@joaomarcosmelo2023) | Eng. de software | **J1 (#131):** testes do frontend com Vitest e no CI | construção | Davi | 09/12 |
 | Laysa (@paiva-l) | Cientista de dados e Curadoria | **L2 (#133):** documentação do motor v3.6, como funciona e como evoluiu | documentação | Felipe | 09/12 |
 | Laysa (@paiva-l) | Cientista de dados e Curadoria | **L3 (#134):** validação jurídica dos 5 casos de regressão de fidelidade | revisão jurídica | Felipe | 09/12 |
-| João (@joaomarcosmelo2023) | Eng. de software | **J2 (#132):** guia de execução local e de contribuição, testado numa máquina limpa | documentação | Davi | 09/12 |
+| João (@joaomarcosmelo2023) | Eng. de software | **J2 (#132):** guia de execução local e de contribuição, testado numa máquina limpa. Feita por Laysa (@paiva-l) como contribuidora, com o aval do Felipe em 09/12 | documentação | Davi | 09/12 |
 
 ## Por que estas tarefas
 

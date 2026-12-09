@@ -38,6 +38,8 @@ Ausentes: Mayara ([@MayaraVieiraa](https://github.com/MayaraVieiraa), Eng. de IA
 
 ## Primeiro dia
 
+Guia testado do zero numa máquina limpa, com a saída esperada, o tempo e os erros comuns de cada passo: [`docs/como-rodar.md`](docs/como-rodar.md). Os passos 3 e 4 abaixo só são necessários para rodar com a LLM.
+
 ```bash
 # 1. ferramentas: uv, Docker, Ollama, Node 22
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -54,7 +56,7 @@ uv run --group treino dvc pull
 # 5. rodar
 make backend   # http://127.0.0.1:8000/docs
 make worker    # nativo no macOS, fora do Docker (GPU do M4)
-make frontend  # http://127.0.0.1:5173
+make frontend  # http://localhost:5173
 ```
 
 Depois: ler o [guia de anotação](avaliacao/README.md) e anotar dez documentos; combinar com o par um horário fixo de revisão.
