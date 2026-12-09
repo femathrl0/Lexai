@@ -20,7 +20,7 @@ CAMPOS_PROIBIDOS = {"texto", "pergunta", "frase", "trecho", "nome", "cpf", "usua
 
 
 def diretorio() -> Path:
-    return Path(os.getenv("LEXAI_PREVISOES_DIR", PADRAO))
+    return Path(os.getenv("LEXAI_PREVISOES_DIR") or PADRAO)  # vazio no .env = padrão
 
 
 def tarefa_hash(tarefa_id: str) -> str:
