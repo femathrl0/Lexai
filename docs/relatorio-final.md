@@ -71,7 +71,7 @@ Regra de promoção (decisão 0004): baseline primeiro; um modelo treinado só e
 | Segmentador | Regras | — | — | TF-IDF + LR (F1 0,924) é candidato para texto sem títulos |
 | Intenção (pedido de conselho) | Regras | F1 1,000 nos 35 casos reais | 0 | TF-IDF: F1 0,555 nos casos reais |
 | Campos (número, relator, data) | Regex | acerto 0,985 · 0,966 · 0,820 | inventado 0,7% · 2,1% · 3,5% | — |
-| BERTimbau + LoRA (tipo) | Não promovido | F1 0,158 (fumaça) | — | Cortado; vira trabalho futuro (decisão 0015) |
+| BERTimbau + LoRA (tipo) | Não promovido | F1 0,898 (1 época, 512 tokens) | 33 fases trocadas | Perde para o TF-IDF + LR (F1 0,951, 14 fases trocadas). Com 3 épocas e 256 tokens, F1 0,882 e 63 fases trocadas (`treino/relatorios/lora_tipo.md`; rodada de 3 épocas no repositório MayaraVieiraa/challenge3, 08/12) |
 
 **Leitura:** num domínio em que o tribunal escreve com fórmulas fixas ("julgo procedente em parte", "dou provimento"), regras bem medidas são difíceis de bater com o rótulo prata que temos. Onde não há fórmula (texto sem títulos, foto com ruído), os modelos treinados são os candidatos fortes.
 
@@ -171,7 +171,7 @@ O teste com 5 a 10 pessoas foi cortado nesta versão (decisão 0015). O plano fi
 6. **Sentença de primeiro grau:** o classificador foi feito para acórdãos. Sentenças usam as regras do leitor multimodal, que têm menos medição.
 7. **Bateria pequena:** 15 perguntas na comparação das configurações; uma diferença de um caso não é significativa.
 8. **Latência:** cerca de 100 s por pergunta num único Mac.
-9. **Cortes com desvio registrado (decisão 0015):** comparação OCR × VLM; LoRA completo; teste com pessoas; entrevistas; Label Studio em operação.
+9. **Cortes com desvio registrado (decisão 0015):** comparação OCR × VLM; teste com pessoas; entrevistas; Label Studio em operação. O LoRA completo do classificador de tipo, que a decisão 0015 também cortou, acabou rodando em duas versões, e nenhuma foi promovida (seção 5).
 
 ## 12. Trabalho futuro
 
