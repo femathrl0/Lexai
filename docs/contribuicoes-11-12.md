@@ -13,7 +13,7 @@ Além destas, a Laysa continua com a checagem das aprovações jurídicas (#95).
 | Davi (@Withy-S) | Software e dados | **D7 (#128):** "de onde veio esta resposta" na tela (versões, motor, corpus) | construção | Felipe | 09/12 |
 | Mayara (@MayaraVieiraa) | Eng. de IA | **M1 (#129):** cartões de modelo dos dois motores de resposta e da LLM | documentação | Felipe | 09/12 |
 | Mayara (@MayaraVieiraa) | Eng. de IA | **M2 (#130):** catálogo de prompts com teste de hash | documentação + teste | Felipe | 09/12 |
-| João (@joaomarcosmelo2023) | Eng. de software | **J1 (#131):** testes do frontend com Vitest e no CI | construção | Davi | 09/12 |
+| João (@joaomarcosmelo2023) | Eng. de software | **J1 (#131):** testes do frontend com Vitest e no CI. Feita por Laysa (@paiva-l) como contribuidora, com o aval do Felipe em 09/12 | construção | Davi | 09/12 |
 | Laysa (@paiva-l) | Cientista de dados e Curadoria | **L2 (#133):** documentação do motor v3.6, como funciona e como evoluiu | documentação | Felipe | 09/12 |
 | Laysa (@paiva-l) | Cientista de dados e Curadoria | **L3 (#134):** validação jurídica dos 5 casos de regressão de fidelidade | revisão jurídica | Felipe | 09/12 |
 | João (@joaomarcosmelo2023) | Eng. de software | **J2 (#132):** guia de execução local e de contribuição, testado numa máquina limpa | documentação | Davi | 09/12 |

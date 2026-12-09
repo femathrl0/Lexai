@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Versoes } from "./eventos";
 import { OrigemResposta } from "./OrigemResposta";
+import { AvisoLegal, AvisoResposta, ErroResposta } from "./Avisos";
+import { aplicarEventoDocumento, incluirFrase } from "./estado";
 import {
   acompanharSSE,
   agruparFontes,
@@ -21,6 +23,7 @@ import {
   type FaseCatalogo,
   type FonteAgrupada,
   type AvisoEvento,
+  type FraseEvento,
   AVISO_FIXO,
   nomeFonteCatalogo,
 } from "./api";
@@ -187,30 +190,6 @@ type ChatMsg = {
   versoes?: Versoes;
 };
 
-function AvisoLegal() {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const aviso = ref.current;
-    if (!aviso) return;
-    const ajustar = () => document.documentElement.style.setProperty("--legal-notice-space", `${aviso.getBoundingClientRect().height}px`);
-    ajustar();
-    const observer = new ResizeObserver(ajustar);
-    observer.observe(aviso);
-    return () => observer.disconnect();
-  }, []);
-  return <aside ref={ref} className="legal-notice" aria-label="Limites do Lexai">{AVISO_FIXO}</aside>;
-}
-
-function AvisoResposta({ aviso }: { aviso: AvisoEvento }) {
-  const titulos: Record<string, string> = {
-    incerteza: "Resposta com incerteza", sem_fonte: "Sem fonte suficiente", recusa: "Não foi possível responder",
-    encaminhamento: "Orientação profissional", nova_foto: "Envie uma nova foto",
-  };
-  return <div className="response-warning" role="status">
-    <strong>{titulos[aviso.categoria] ?? "Aviso"}</strong><p>{aviso.texto}</p>
-  </div>;
-}
-
 function iniciaisPerfil(email: string, visitante: boolean): string {
   if (visitante || !email) return "VS";
   const parte = email.split("@")[0].replace(/[^a-zA-Z0-9]/g, "");
@@ -364,7 +343,7 @@ function ChatSidebar({
 
     try {
       const { tarefa_id } = await enviarPerguntaApi(limpa, token, docAtual?.id ?? null);
-      const frasesColetadas: Extract<import("./eventos").Evento, { tipo: "frase" }>[] = [];
+      let frasesColetadas: FraseEvento[] = [];
 
       canceladorRef.current = acompanharSSE(tarefa_id, token, {
         onEvento: (ev) => {
@@ -373,8 +352,9 @@ function ChatSidebar({
               old.map((m) => (m.id === aiId ? { ...m, etapa: traduzirEtapa(ev.etapa) } : m)),
             );
           } else if (ev.tipo === "frase") {
-            if (frasesColetadas.some((f) => f.ordem === ev.ordem)) return;
-            frasesColetadas.push(ev);
+            const antes = frasesColetadas;
+            frasesColetadas = incluirFrase(frasesColetadas, ev);
+            if (frasesColetadas === antes) return;
             const textoUnido = frasesColetadas.map((f) => limparMarkdown(f.texto)).join(" ");
             const agrupadas = agruparFontes(frasesColetadas);
             setMessages((old) =>
@@ -498,9 +478,7 @@ function ChatSidebar({
                       <div style={{ marginTop: 6, fontSize: 9.5, color: "#2c705f" }}>{message.etapa}</div>
                     )}
                     {message.avisos?.map((aviso, i) => <AvisoResposta key={i} aviso={aviso} />)}
-                    {message.erro && <div className="response-error" role="alert">
-                      <strong>{message.erro.mensagem}</strong><p>{message.erro.o_que_fazer}</p>
-                    </div>}
+                    {message.erro && <ErroResposta erro={message.erro} />}
                   </div>
                   {fontes.length > 0 && (
                     <>
@@ -1776,32 +1754,7 @@ export function App() {
 
     docCanceladores.current[tarefa_id] = acompanharSSE(tarefa_id, token, {
       onEvento: (ev) => {
-        setDocs((prev) =>
-          prev.map((d) => {
-            if (d.id !== tarefa_id) return d;
-            if (ev.tipo === "status") {
-              return { ...d, etapaAtual: ev.etapa };
-            }
-            if (ev.tipo === "frase") {
-              if (d.frases.some((f) => f.ordem === ev.ordem)) return d;
-              return { ...d, frases: [...d.frases, ev] };
-            }
-            if (ev.tipo === "aviso") {
-              return { ...d, avisos: [...d.avisos, ev] };
-            }
-            if (ev.tipo === "erro") {
-              return {
-                ...d,
-                processando: false,
-                erro: { mensagem: ev.mensagem, o_que_fazer: ev.o_que_fazer },
-              };
-            }
-            if (ev.tipo === "concluido") {
-              return { ...d, processando: false, versoes: ev.versoes ?? {} };
-            }
-            return d;
-          }),
-        );
+        setDocs((prev) => prev.map((d) => (d.id === tarefa_id ? aplicarEventoDocumento(d, ev) : d)));
       },
       onErro: (msg) => {
         setDocs((prev) =>
