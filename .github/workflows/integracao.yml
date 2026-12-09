@@ -30,5 +30,6 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with: { enable-cache: true, cache-dependency-glob: uv.lock }
       - run: uv python install 3.12
-      - run: uv sync --frozen --group dev --group backend
+      # legado: tiktoken e pgvector, usados pelo motor v3.6 nos testes de integração
+      - run: uv sync --frozen --group dev --group backend --group legado
       - run: uv run pytest -q -m integracao tests/integracao
