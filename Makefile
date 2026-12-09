@@ -6,8 +6,8 @@ COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 	portao-regressao lora-tipo lora-tipo-amostra benchmark-nli segmentador resultado-pedido configuracoes \
 	extrator-campos intencao registrar-cross-encoders ruido-ocr deriva aprendizado-ativo
 
-setup:            ## instala dependências (backend + dev)
-	uv sync
+setup:            ## instala as dependências dos testes (os mesmos grupos do CI)
+	uv sync --group dev --group backend --group legado --group avaliacao-ocr
 up:               ## sobe Postgres, Redis, MLflow e MinIO
 	$(COMPOSE) up -d
 down:
