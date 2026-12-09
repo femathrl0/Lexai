@@ -15,6 +15,12 @@ permissions:
   contents: read
   packages: write
 
+# Dois pushes seguidos na main rodavam em paralelo e o build mais antigo podia terminar por último, sobrescrevendo a
+# latest com código velho (08/12: o merge do #147 sobrescreveu o do #146). Um build por ref; o novo cancela o antigo.
+concurrency:
+  group: imagens-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   imagem:
     runs-on: ubuntu-24.04
