@@ -18,7 +18,9 @@ def enfileirar(redis: Redis, fila: str, funcao: str, tarefa_id: str | None = Non
     Queue(fila, connection=redis).enqueue(
         funcao, tarefa_id=tarefa_id, job_id=tarefa_id, retry=Retry(max=MAX_TENTATIVAS - 1),
         # uma pergunta leva ~100 s no M4 e mais sob carga; o padrão do RQ (180 s) mataria a tarefa no meio
-        job_timeout=int(os.getenv("RQ_TIMEOUT", "900")), result_ttl=0, failure_ttl=3600, **kwargs
+        job_timeout=int(os.getenv("RQ_TIMEOUT", "900")), result_ttl=0, failure_ttl=3600,
+        # o RQ loga a descrição ao iniciar a tarefa; o padrão traz os argumentos (a pergunta, o caminho do arquivo)
+        description=f"{funcao.rsplit('.', 1)[-1]}(tarefa_id={tarefa_id})", **kwargs
     )
     return tarefa_id
 
