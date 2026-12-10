@@ -184,7 +184,9 @@ def guardar(ctx: Contexto, vetor, assinatura_: str, impressao_: str, valor: Any)
     """Grava a entrada desta tarefa. Como `trechos_usuario.gravar`: não grava se a tarefa já foi apagada e nunca
     passa do prazo de privacidade da tarefa."""
     r = ctx.redis
-    entrada = chave_entrada(ctx.tarefa_id, impressao_[:8])
+    # Uma entrada por busca: a Validação pode pedir nova busca (consulta reformulada) na mesma tarefa, e a 2ª não
+    # pode sobrescrever a 1ª, que continua no grupo da sua assinatura.
+    entrada = chave_entrada(ctx.tarefa_id, f"{impressao_[:8]}:{len(ctx.buscas)}")
     grupo = chave_grupo(impressao_, _hash_assinatura(assinatura_))
     while True:
         try:

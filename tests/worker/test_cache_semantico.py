@@ -184,13 +184,27 @@ def test_apagar_tarefa_e_dono(ligado, r):
     assert b.buscas == buscas + 1
 
 
+def test_nova_busca_na_mesma_tarefa_nao_sobrescreve_a_anterior(ligado, r):
+    """A Validação pode pedir nova busca, com a consulta reformulada, na mesma tarefa. Cada busca é uma entrada:
+    se a 2ª sobrescrevesse a 1ª, o grupo sem regime passaria a apontar para as fontes da doméstica."""
+    b = cs.BuscadorComCache(BuscadorFalso())
+    with cs.para_tarefa(r, "t1", "ana"):
+        b.buscar("Tenho direito a hora extra?")          # clt:59:1, assinatura vazia
+        b.buscar("Doméstica tem direito a hora extra?")  # clt:59:2, assinatura "domestico"
+    geral, _ = _perguntar(r, b, "Eu tenho direito a horas extras?", "t2", dono="rafael")
+    domestica, _ = _perguntar(r, b, "Doméstica tem direito a hora extra?", "t3", dono="rafael")
+    assert b.buscas == 2
+    assert geral[0].id == "clt:59:1" and domestica[0].id == "clt:59:2"
+    assert chaves.apagar_tarefa(r, "t1", "ana") == 2
+
+
 def test_limite_por_grupo(ligado, r, monkeypatch):
     monkeypatch.setattr(cs, "MAX_POR_GRUPO", 2)
     for t in ("t1", "t2", "t3"):
         with cs.para_tarefa(r, t, "ana") as ctx:
             cs.guardar(ctx, VETORES["Tenho direito a hora extra?"], "x", "imp", [])
     grupo = next(r.scan_iter(match="cache_semantico:grupo:*"))
-    assert r.zcard(grupo) == 2 and not r.exists("cache_semantico:entrada:t1:imp")
+    assert r.zcard(grupo) == 2 and not list(r.scan_iter(match="cache_semantico:entrada:t1:*"))
 
 
 def test_redis_com_erro_cai_na_busca_de_sempre(ligado, r, monkeypatch):
