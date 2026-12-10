@@ -49,6 +49,10 @@ def montar(buscador: str = "local", modelo: str | None = None, nli: bool = True,
             jurisprudencia = str(JURISPRUDENCIA_PADRAO)
         busca = BuscadorLocal(jurisprudencia=jurisprudencia or None, usar_reranker=reranker, device=device,
                               reranker_modelo=rr.repo, reranker_revisao=rr.revisao)
+    from worker.evidencia import cache_semantico
+
+    if cache_semantico.ligado():  # só age nas perguntas sobre a lei (contexto aberto em pipelines.responder_pergunta)
+        busca = cache_semantico.BuscadorComCache(busca)
     verificador = None
     if nli:
         from worker.evidencia.verificador import VerificadorNLI

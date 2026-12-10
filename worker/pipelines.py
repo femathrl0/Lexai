@@ -186,8 +186,15 @@ def responder_pergunta(tarefa_id: str, usuario_id: str, pergunta: str, documento
         pub(Aviso(categoria="incerteza", texto="Não encontrei mais o documento que você enviou (a sessão pode ter "
                   "expirado). Respondo com a lei e a jurisprudência; envie o documento de novo para perguntar sobre ele."))
     motor.publicar = pub
+    # Cache semântico só na pergunta sobre a lei: com documento (mesmo expirado), a busca não lê nem grava o cache.
+    from contextlib import nullcontext
+
+    from .evidencia import cache_semantico
+
+    cache = cache_semantico.para_tarefa(r, tarefa_id, usuario_id) if documento_id is None else nullcontext()
     try:
-        resultado = motor.responder(pergunta, tarefa_id=tarefa_id, documento=documento)
+        with cache:
+            resultado = motor.responder(pergunta, tarefa_id=tarefa_id, documento=documento)
     except Exception:
         ultima = ultima_tentativa()
         log.exception("falha na pergunta", extra={"tarefa": tarefa_id, "ultima_tentativa": ultima, "motor": motor.nome})

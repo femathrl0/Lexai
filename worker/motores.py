@@ -228,7 +228,15 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     config = Configuracao()
     # 2ª passada e ferramenta leem corpus_juridico em uso, não as tabelas antigas lex_* (injeção, sem editar o v3.6)
     complementar = BuscaComplementarCorpusUnico(rec)
-    servico = Servico(principal, lambda pergunta, hoje: montar_pedido_ferramentas(pergunta, rec, config, hoje),
+    from worker.evidencia import cache_semantico
+
+    rec_pedido = rec  # cache semântico só na montagem do pedido e só nas perguntas sobre a lei (pipelines)
+    if cache_semantico.ligado():
+        rec_pedido = cache_semantico.RecuperadorComCache(
+            rec, versao_base=lambda: conexao.execute(
+                "SELECT versao FROM corpus_juridico WHERE estado = 'em_uso' LIMIT 1").fetchone(),
+            modelos=(emb.repo, emb.revisao, rr.repo, rr.revisao))
+    servico = Servico(principal, lambda pergunta, hoje: montar_pedido_ferramentas(pergunta, rec_pedido, config, hoje),
                       fallback=fallback, busca_complementar=complementar,
                       executor=ExecutorFerramentas(rec, config, busca_complementar=complementar))
     nli = modelos["verificador_nli"]

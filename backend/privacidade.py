@@ -1,9 +1,10 @@
-"""Limpeza por tarefa: banco, cache, fila e cópia de entrada."""
+"""Limpeza por tarefa: banco, cache (trechos do documento e cache semântico da busca), fila e cópia de entrada."""
 from pathlib import Path
 
 from rq.exceptions import InvalidJobOperation, NoSuchJobError
 from rq.job import Job
 
+from comum import cache_semantico
 from comum.log import registrador
 
 from . import banco
@@ -32,6 +33,8 @@ def limpar_cache_usuario(redis, usuario):
         tarefa = texto.rsplit(":", 1)[-1]
         redis.set(f"apagada:{tarefa}", "1", ex=86400)
         redis.delete(chave)
+    # Entradas do cache semântico criadas pelas perguntas desta pessoa (só fontes jurídicas, mas nascem da pergunta).
+    cache_semantico.apagar_dono(redis, usuario)
 
 
 def remover_job(redis, tarefa):
@@ -91,6 +94,7 @@ def _executar(redis, obter_armazenamento, tarefa, dono, entrada, original, limpa
         remover_job(redis, tarefa)
         redis.delete(f"trechos_usuario:{dono}:{tarefa}", f"seq:{tarefa}",
                      f"lexai:metricas:tarefa:{tarefa}", f"privacidade:{tarefa}")
+        cache_semantico.apagar_tarefa(redis, tarefa, dono)
         apagar_entrada(entrada)
     else:
         limpar_cache_usuario(redis, dono)

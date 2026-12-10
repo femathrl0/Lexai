@@ -618,7 +618,7 @@ A lei muda e o TST aprova teses vinculantes ao longo do ano; o corpus precisa ac
 ### **Segurança e LGPD**
 
 * **Guarda só com opt-in.** Por padrão, o documento é processado e descartado; sem opt-in, trechos e resultado são apagados ao fim da sessão. Com opt-in, o original fica criptografado e tem prazo de exclusão.  
-* **Apagar de verdade.** “Apagar meus dados” remove original, entrada temporária, trechos, resultados, tarefas, sessões e conta, inclusive cache e trabalhos no Redis. O worker não recria resultados de tarefas excluídas. Os testes das rotas de exclusão e isolamento rodam no CI com PostgreSQL.
+* **Apagar de verdade.** “Apagar meus dados” remove original, entrada temporária, trechos, resultados, tarefas, sessões e conta, inclusive cache (também o cache semântico da busca, decisão 0022) e trabalhos no Redis. O worker não recria resultados de tarefas excluídas. Os testes das rotas de exclusão e isolamento rodam no CI com PostgreSQL.
 * **Isolamento por usuário.** Toda leitura de trechos\_usuario passa por uma única função que exige o id do usuário; um teste tenta ler o documento de outra pessoa e precisa falhar.  
 * **Logs sem dado pessoal.** Logs guardam tipo de documento, métricas e decisões, nunca texto do documento.  
 * **Processamento local.** Modelos rodam na máquina; API externa só com dado anonimizado.  
