@@ -61,3 +61,11 @@ def test_forcar_invalido_e_ignorado():
 def test_fixado_do_repositorio_e_agentes():
     assert FIXADOS[MODELO_MOTOR]["motor"] == "agentes"
     assert resolver_motor(cliente=None, env={}) == MotorEscolhido("agentes", FIXADOS[MODELO_MOTOR]["versao"], "fixado")
+
+
+def test_v36_conecta_com_url_do_psycopg():
+    """O v3.6 abre a conexão com psycopg puro, que recusa o `postgresql+psycopg://` do SQLAlchemy."""
+    from worker.motores import url_psycopg
+
+    assert url_psycopg("postgresql+psycopg://u:s@postgres:5432/lexai") == "postgresql://u:s@postgres:5432/lexai"
+    assert url_psycopg("postgresql://u:s@h/db") == "postgresql://u:s@h/db"
