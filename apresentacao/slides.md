@@ -21,7 +21,7 @@ Residência em IA · Desafio 2 · 15/12/2026
 ![w:150](img/qr.svg)
 
 <!--
-[0:00–0:25 · Laysa]
+[0:00–0:25 · João]
 Boa tarde. Somos o grupo do Lexai, do Desafio 2: direitos trabalhistas.
 Em 15 minutos vamos mostrar o problema, o sistema no ar, como ele é operado e o que os números dizem, inclusive onde ele erra.
 O QR abre o app em produção; quem quiser pode testar durante a apresentação.
@@ -40,11 +40,12 @@ O QR abre o app em produção; quem quiser pode testar durante a apresentação.
 | **Mariana**, 35, advogada | quer explicar melhor aos clientes |
 
 <!--
-[0:25–1:00 · Laysa] Critério 1 (problema).
+[0:25–1:00 · João] Critério 1 (problema).
 A Ana recebeu este trecho. "Parcialmente procedente" quer dizer que ganhou uma parte; ela não sabe qual, nem o que vem depois.
 A pergunta essencial: como a IA ajuda o trabalhador a entender o processo, a fase e os próximos passos, sem substituir a orientação jurídica.
 Escopo: Justiça do Trabalho, TRT-10 como piloto. Fora: prever quem ganha, redigir peças, aconselhar sobre o caso.
 O trecho é do documento fictício da demo (avaliacao/multimodal/documentos/sentenca_verbas_rescisorias.txt).
+Passagem: "A Laysa explica o que o Lexai propõe e como medimos se ele funciona."
 Origem: docs/relatorio-final.md, seção 2.
 -->
 
@@ -317,6 +318,7 @@ Origem: treino/relatorios/final.md, benchmark_rerankers.md, benchmark_nli.md.
 Um advogado revisou às cegas 111 respostas do motor A: manteve 3 sem alteração, corrigiu 98 e em 9 as fontes não permitiam responder. "Corrigida" ainda mistura erro jurídico e ajuste de redação; 98 é o limite superior.
 O achado principal: em 40 das 111, a norma que resolve a pergunta não chegou ao modelo. O erro está na busca, não na redação; treinar a LLM não resolve isso. As 41 perguntas viraram a lista para melhorar a busca.
 Limitações: o verificador confere se a frase é fiel ao trecho, não se o trecho ainda vale; rótulos prata sem dupla anotação; teste com pessoas e comparação OCR × VLM cortados (decisão 0015).
+Passagem: "A Mayara fecha."
 Origem: relatorio-final.md, seções 6 e 11 (#143).
 -->
 
@@ -333,7 +335,7 @@ Origem: relatorio-final.md, seções 6 e 11 (#143).
 Obrigado. Perguntas?
 
 <!--
-[11:20–11:50 · Laysa] Critério 8.
+[11:20–11:50 · Mayara] Critério 8.
 O que aprendemos: o valor não veio de um modelo maior, veio de medir. A LLM sozinha falhava exatamente onde o trabalhador mais precisa; o que fez diferença foi a busca, o verificador e as regras que sabem recusar.
 Próximos passos: melhorar a busca nas 41 perguntas da lista do RAG, o teste com pessoas e o fine-tuning nos 67 exemplos corrigidos pelo advogado.
 Obrigado; o app está no QR.

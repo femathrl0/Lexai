@@ -12,16 +12,19 @@ O roteiro segue os **8 critérios que os mentores enviaram**, na ordem deles. Ca
 - **Perguntas prováveis**: com a resposta curta;
 - **Onde estamos na rubrica**: o nível que defendemos e, quando não é o 3, o que falta, dito com franqueza.
 
-**Quem fala.** O deck está na ordem de quem fala, com só 3 trocas. Por isso a ordem dos slides não é a dos
-critérios: a Laysa abre com o problema e a IA, o Davi mostra o produto funcionando, o Felipe explica como ele é
-construído e operado, e a Laysa fecha com o monitoramento e os números.
+**Quem fala.** Os cinco apresentam. O deck está na ordem de quem fala, não na dos critérios: o João abre com o
+problema, a Laysa explica a proposta e a IA, o Davi mostra o produto funcionando, o Felipe explica como ele é
+construído e operado, a Laysa mostra o monitoramento e os números, e a Mayara fecha. João e Mayara ficam com os
+slides mais curtos e sem defesa técnica (abertura e encerramento).
 
 | Trecho | Quem | Slides | Critérios | Tempo |
 |---|---|---|---|---|
-| Problema, proposta e a IA (os cinco agentes) | **Laysa** | 1 a 5 | 1 e parte do 2 | 3:05 |
+| Abertura e o problema (a Ana) | **João** | 1 e 2 | 1 | 1:00 |
+| Proposta, por que ML/LLM e a IA (os cinco agentes) | **Laysa** | 3 a 5 | 1 e parte do 2 | 2:05 |
 | Demo e quando dá errado | **Davi** | 6 e 7 | 3 | 2:10 |
 | Arquitetura, decisões, produção, custos e ciclo de vida (MLOps) | **Felipe** | 8 a 12 | 2, 4 e parte do 5 | 3:15 |
-| Monitoramento e deriva, resultados, modelos, erros e encerramento | **Laysa** | 13 a 17 | parte do 5, 6 e 8 | 3:20 |
+| Monitoramento e deriva, resultados, modelos e erros | **Laysa** | 13 a 16 | parte do 5 e 6 | 2:50 |
+| Encerramento e chamada para perguntas | **Mayara** | 17 | 8 | 0:30 |
 | Perguntas | todos | reserva 18 a 23 | 7 | 10 min |
 
 O critério 5 fica dividido: o **ciclo de vida** (portão, registro, promoção, rollback) é MLOps e fica com o Felipe; o
@@ -32,7 +35,7 @@ demo passa para o Felipe; mas o critério 8 cobra a fala distribuída, então va
 
 ## 1. Problema e Proposta
 
-**Quem:** Laysa. **Slides e tempo:** 1 (capa), 2 (a Ana), 3 (proposta e critério de sucesso), 4 (por que ML/LLM). Cerca de 2 min 30 s.
+**Quem:** João (slide 1, capa, e 2, a Ana) e Laysa (slide 3, proposta, e 4, por que ML/LLM). Cerca de 2 min 30 s.
 
 **Mensagem:** o trabalhador recebe um documento que não entende; o Lexai explica cada frase com a fonte e **não
 aconselha**. A LLM sozinha falha exatamente nisso, e nós medimos.
@@ -492,7 +495,8 @@ limitações.
 - **Quem responde:** a pessoa da área, e quem não é da área pode completar:
   - **Felipe:** arquitetura, deploy, CI/CD, custos, MLflow, Airflow, portões e rollback;
   - **Laysa:** problema e escopo jurídico, agentes e busca, NLI, deriva, métricas, revisão do advogado e limitações;
-  - **Davi:** app, upload e leitura de foto, filas e streaming, LGPD no app.
+  - **Davi:** app, upload e leitura de foto, filas e streaming, LGPD no app;
+  - **João e Mayara:** o problema, as personas e o escopo (o que o Lexai faz e não faz).
 - **Formato:** resposta curta primeiro (uma frase), depois o número e de onde ele veio. Se a banca quiser mais, abrir
   o slide de reserva.
 - **Limitação:** dizer o que é, por que aconteceu e o que faríamos. Nunca defender o que não medimos.
@@ -535,8 +539,8 @@ limitações.
 
 | Slide | Quem | Tempo | Acumulado |
 |---|---|---|---|
-| 1 Capa | Laysa | 0:25 | 0:25 |
-| 2 A Ana | Laysa | 0:35 | 1:00 |
+| 1 Capa | João | 0:25 | 0:25 |
+| 2 A Ana | João | 0:35 | 1:00 |
 | 3 Proposta | Laysa | 0:50 | 1:50 |
 | 4 Por que ML/LLM | Laysa | 0:40 | 2:30 |
 | 5 Os cinco agentes | Laysa | 0:35 | 3:05 |
@@ -551,18 +555,23 @@ limitações.
 | 14 Resultados | Laysa | 0:35 | 9:45 |
 | 15 Modelos | Laysa | 0:45 | 10:30 |
 | 16 Erros e limitações | Laysa | 0:50 | 11:20 |
-| 17 Encerramento | Laysa | 0:30 | 11:50 |
+| 17 Encerramento | Mayara | 0:30 | 11:50 |
 
 Sobram cerca de 3 min de folga para as trocas de quem fala e para imprevistos. **Regra do ensaio:** se passar de 14
 min, corte texto das notas, não slides.
 
 **Passagens (a última frase de quem sai chama quem entra):**
+- João → Laysa (slide 2 → 3): "A Laysa explica o que o Lexai propõe e como medimos se ele funciona."
 - Laysa → Davi (slide 5 → 6): "Agora o Davi mostra isso funcionando, em produção."
 - Davi → Felipe (slide 7 → 8): "O Felipe mostra como isso é construído e operado."
 - Felipe → Laysa (slide 12 → 13): "A Laysa mostra como sabemos quando o modelo piora e o que os números dizem."
+- Laysa → Mayara (slide 16 → 17): "A Mayara fecha."
 
-**Equilíbrio:** Laysa cerca de 6 min 25 s, Felipe 3 min 15 s e Davi 2 min 10 s. Se a banca comentar a distribuição, a
-Laysa pode passar o encerramento (slide 17) para o Felipe ou o Davi.
+**Equilíbrio:** Laysa cerca de 4 min 55 s, Felipe 3 min 15 s, Davi 2 min 10 s, João 1 min e Mayara 30 s.
+
+**João e Mayara, o que ensaiar:** o texto das notas dos slides 1, 2 e 17 (cada um tem 3 a 4 frases), mais a
+pergunta essencial do projeto e a linha entre informação e conselho (critério 1, "Estudo técnico"). Nas perguntas
+da banca, podem passar a palavra para quem é da área.
 
 **Checklist do dia (ter 15/12):**
 - [ ] Cedo: smoke no servidor (o deploy completo deixa a tag gravada em `.tag_atual`) e saldo do OpenRouter.
