@@ -15,7 +15,7 @@ from .base import Agente, Saida
 from .llm import LLM
 
 # v2 desde 19/11 (bateria de 17/11). Para comparar com a versão anterior: LEXAI_PROMPT_ANALISE=analise/v1
-PROMPT_ID = os.getenv("LEXAI_PROMPT_ANALISE", "analise/v2")
+PROMPT_ID = os.getenv("LEXAI_PROMPT_ANALISE") or "analise/v2"  # vazio no .env = padrão
 PROMPT = (Path(__file__).resolve().parents[3] / "prompts" / f"{PROMPT_ID}.md").read_text(encoding="utf-8")
 PROMPT_SHA256 = sha256(PROMPT.encode()).hexdigest()
 # Rótulos internos ("conforme T1", "[T2]") não podem vazar para o texto mostrado ao usuário.
