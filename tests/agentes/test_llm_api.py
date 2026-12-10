@@ -91,3 +91,57 @@ def test_cliente_llm_escolhe_pelo_backend():
 def test_api_sem_chave_falha_claro():
     with pytest.raises(RuntimeError, match="LLM_API_CHAVE ausente"):
         cliente_llm(env=dict(LLM_BACKEND="api", LLM_API_MODELO="m", LLM_API_URL="https://x/v1"))
+
+
+class _Consulta(BaseModel):
+    consulta: str
+
+
+def _http(codigo, retry_after=None):
+    import email.message
+    import urllib.error
+
+    cab = email.message.Message()
+    if retry_after is not None:
+        cab["Retry-After"] = retry_after
+    return urllib.error.HTTPError("https://api/chat/completions", codigo, "erro", cab, None)
+
+
+def _cliente_com(monkeypatch, erros):
+    """A API devolve os `erros` em sequência e depois responde; as esperas ficam registradas, sem dormir."""
+    chamadas, esperas = [], []
+
+    def post(url, corpo, cab, t):
+        chamadas.append(1)
+        if len(chamadas) <= len(erros):
+            raise erros[len(chamadas) - 1]
+        return _resposta(corpo)
+
+    monkeypatch.setattr(llm_mod, "_post_json", post)
+    monkeypatch.setattr(llm_mod.time, "sleep", esperas.append)
+    return ClienteAPI("qwen/qwen3-32b", "https://api", "chave"), chamadas, esperas
+
+
+def test_api_tenta_de_novo_quando_o_provedor_limita(monkeypatch):
+    """429 (limite do provedor) e 502/503 são passageiros: espera e tenta de novo, em vez de derrubar a pergunta."""
+    cliente, chamadas, esperas = _cliente_com(monkeypatch, [_http(429), _http(502), _http(429, retry_after="7")])
+    assert cliente.gerar("s", "u", _Consulta).consulta == "verbas rescisórias art. 477"
+    assert len(chamadas) == 4 and esperas == [2, 4, 7]
+
+
+def test_api_desiste_depois_das_tentativas(monkeypatch):
+    import urllib.error
+
+    cliente, chamadas, _ = _cliente_com(monkeypatch, [_http(429)] * 10)
+    with pytest.raises(urllib.error.HTTPError):
+        cliente.gerar("s", "u", _Consulta)
+    assert len(chamadas) == llm_mod.TENTATIVAS_API
+
+
+def test_api_nao_repete_erro_do_pedido(monkeypatch):
+    import urllib.error
+
+    cliente, chamadas, esperas = _cliente_com(monkeypatch, [_http(400)])
+    with pytest.raises(urllib.error.HTTPError):
+        cliente.gerar("s", "u", _Consulta)
+    assert len(chamadas) == 1 and esperas == []

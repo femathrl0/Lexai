@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from typing import Protocol, TypeVar
@@ -93,6 +94,26 @@ def _post_json(url: str, corpo: dict, cabecalhos: dict, timeout: float) -> dict:
         return json.loads(r.read())
 
 
+TENTATIVAS_API = 4
+PASSAGEIROS = {429, 502, 503, 504}  # limite do provedor e gateway: passam sozinhos
+ESPERA_MAXIMA_S = 20
+
+
+def _post_com_novas_tentativas(url: str, corpo: dict, cabecalhos: dict, timeout: float) -> dict:
+    """Erro passageiro da API (o provedor do OpenRouter limita com 429) espera e tenta de novo: 2, 4, 8 s, ou o
+    `Retry-After` do provedor (até 20 s). Erro do pedido (400, 401...) sobe na hora."""
+    for tentativa in range(1, TENTATIVAS_API + 1):
+        try:
+            return _post_json(url, corpo, cabecalhos, timeout)
+        except urllib.error.HTTPError as erro:
+            if erro.code not in PASSAGEIROS or tentativa == TENTATIVAS_API:
+                raise
+            pedido = (erro.headers or {}).get("Retry-After")
+            espera = float(pedido) if pedido and pedido.replace(".", "", 1).isdigit() else 2 ** tentativa
+            time.sleep(min(espera, ESPERA_MAXIMA_S))
+    raise AssertionError("inalcançável")
+
+
 class ClienteAPI(_ComContrato):
     """LLM por API compatível com OpenAI (OpenRouter ou equivalente), com o mesmo modelo do M4."""
 
@@ -115,7 +136,8 @@ class ClienteAPI(_ComContrato):
                      response_format=dict(type="json_schema",
                                           json_schema=dict(name=schema.get("title", "saida"), schema=schema)))
         t0 = time.perf_counter()
-        r = _post_json(f"{self.url}/chat/completions", corpo, {"Authorization": f"Bearer {self._chave}"}, self.timeout)
+        r = _post_com_novas_tentativas(f"{self.url}/chat/completions", corpo, {"Authorization": f"Bearer {self._chave}"},
+                                       self.timeout)
         u = r.get("usage") or {}
         meta = dict(prompt_eval_count=u.get("prompt_tokens"), eval_count=u.get("completion_tokens"),
                     total_duration=(time.perf_counter() - t0) * 1e9, load_duration=0)
