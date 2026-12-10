@@ -239,7 +239,7 @@ Origem: apresentacao/custos.md (preços de 10/12, API da Azure e do OpenRouter).
 <!--
 [7:45–8:30 · Felipe] Critério 5.
 O DAG lexai_motor avalia os dois motores de resposta nos dois conjuntos. O portão veta qualquer erro grave e depois compara fonte e NLI. Uma pessoa aprova vendo a tabela. Só então o alias "em-uso" muda no MLflow, e o smoke em produção confirma; se falhar, rollback.
-Disparamos esse ciclo em produção em 10/12 (captura do Airflow na reserva, se a banca pedir).
+Rodamos esse ciclo em produção em 10/12. Na primeira execução o portão vetou os dois motores e manteve o atual, sem ninguém intervir. Os vetos nos levaram a dois bugs da medição: o v3.6 quebrava no Airflow e a checagem de números lia o trecho cortado. Corrigimos com teste e rodamos de novo. [RESULTADO DA 2ª EXECUÇÃO]
 Com franqueza: não temos teste A/B nem shadow com tráfego real. O nosso "canário" é o smoke de uma pergunta real com rollback automático. Isso é nível 2 com elementos de 3.
 Passagem: "A Laysa mostra como sabemos quando o modelo piora e o que os números dizem."
 Origem: orquestracao/dags/lexai_motor.py; docs/decisoes/0017.
@@ -265,7 +265,7 @@ Origem: orquestracao/dags/lexai_monitoramento.py; docs/decisoes/0018-mlflow-como
 
 ---
 
-# Resultado: 0 erro grave e toda frase com fonte
+# Resultado: toda frase com fonte e todas as recusas certas
 
 | Configuração | Recusa | Fonte esperada | Frases sem fonte | s/pergunta |
 |---|---|---|---|---|
