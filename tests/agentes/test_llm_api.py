@@ -66,6 +66,16 @@ def test_uso_da_api(monkeypatch):
     assert chamadas[0][1]["Authorization"] == "Bearer segredo"
 
 
+def test_api_sem_raciocinio(monkeypatch):
+    """Igual ao `think=False` do Ollama: com o raciocínio ligado, o Qwen3 gasta os `max_tokens` pensando,
+    a resposta volta vazia (`content=None`) e cada chamada fica cerca de 4 vezes mais lenta."""
+    enviados = []
+    monkeypatch.setattr(llm_mod, "_post_json", lambda url, corpo, cab, t: enviados.append(corpo)
+                        or dict(choices=[dict(message=dict(content='{"x": 1}'))], usage={}))
+    ClienteAPI("qwen/qwen3-32b", "https://x/v1", "k").gerar("s", "u", Modelo)
+    assert enviados[0]["reasoning"] == {"enabled": False}
+
+
 def test_chave_nao_aparece_no_repr():
     assert "segredo" not in repr(ClienteAPI("m", "https://x/v1", "segredo"))
 

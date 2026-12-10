@@ -101,7 +101,9 @@ class ClienteAPI(_ComContrato):
         self.url = url.rstrip("/")
         self._chave = chave
         self.timeout = timeout
-        self.opcoes = dict(temperature=0, seed=42, max_tokens=1500)
+        # `reasoning` desligado = `think=False` do Ollama. Ligado, o Qwen3 gasta os `max_tokens` pensando: a resposta
+        # volta vazia (`content=None`, saída fora do contrato) e cada chamada fica cerca de 4 vezes mais lenta.
+        self.opcoes = dict(temperature=0, seed=42, max_tokens=1500, reasoning=dict(enabled=False))
         self.uso = {}
 
     def __repr__(self) -> str:  # a chave nunca vai para log nem traceback
