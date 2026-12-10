@@ -23,3 +23,4 @@ Uma decisão por arquivo, `NNNN-titulo-curto.md`, com três partes em um parágr
 | [0019](0019-hospedagem-e-llm-por-api.md) | Hospedagem num servidor só, com a LLM por API |
 | [0020](0020-juiz-llm-nao-e-portao.md) | O juiz LLM não entra em nenhum portão |
 | [0021](0021-gabarito-e-limitacoes.md) | Gabarito das avaliações e as suas limitações |
+| [0022](0022-cache-semantico.md) | Cache semântico da busca, no Redis, só para perguntas sobre a lei |

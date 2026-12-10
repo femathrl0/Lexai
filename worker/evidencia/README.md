@@ -17,4 +17,5 @@ Contém o núcleo de recuperação, guardas, geração em duas etapas com tool c
 | `api.py` / `web/index.html` | `src/integracao/api.py`, `web/index.html` | FastAPI SSE standalone da v3.6 (`scripts/servir_lexia.py`), mantida em `worker/evidencia/` para preservar `backend/` livre de ML (`test_sem_ml.py`). |
 | `multiagentes/` | `src/multiagentes/*` | Orquestrador LangGraph (`multiagentes-v3`: Analista + Validador) + `buscador_local.py` (cache SQLite + BGE-M3). |
 | `indices/` | `src/storage/*` | pgvector: importação, verificação e documentos-pai. |
+| `cache_semantico.py` | novo (`Lexai`, decisão 0022) | Cache semântico das fontes da busca no Redis, para os dois motores (`BuscadorComCache` na Pesquisa, `RecuperadorComCache` no v3.6). Só perguntas sobre a lei, sem documento; desligado por padrão (`LEXAI_CACHE_SEMANTICO`). Chaves e limpeza de privacidade em `comum/cache_semantico.py`. |
 | `verificador.py` | novo (`Lexai`) | NLI mDeBERTa (decisão e números em `treino/relatorios/benchmark_nli.md`) e regras contra erro grave. |
