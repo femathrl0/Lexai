@@ -1,5 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false, "outDir": ".test-build" },
-  "include": ["src/api.ts", "src/eventos.ts", "src/sse.ts", "src/origem.ts", "src/OrigemResposta.tsx"]
-}
