@@ -7,12 +7,14 @@ Data: 10/12/2026 · Felipe, com o Claude. Issue: #91.
 A banca de 15/12 (Turma 2) dá **15 min de apresentação e 10 min de perguntas**. Ela avalia 8 critérios (problema e proposta,
 arquitetura, demonstração, produção/automação/custo, monitoramento/drift/retreino, avaliação e resultados, respostas às
 perguntas, comunicação e tempo) com uma rubrica de 0 a 3. O deck precisa contar uma história só, do problema ao resultado,
-e cobrir cada critério no nível 3 da rubrica. Os slides vão aos mentores **até sex 11/12** e rodam num computador da
+e cobrir cada critério da rubrica. O nível 3 é o ideal, mas não é obrigatório: onde não o alcançamos, o slide
+deixa o nível 2 inequívoco (o que a rubrica pede para o 2 aparece inteiro) e diz com franqueza o que falta para o 3. Os slides vão aos mentores **até sex 11/12** e rodam num computador da
 organização, não no nosso.
 
 ## Objetivos, não objetivos e o que seria um fracasso
 
-- **Objetivos:** um slide (ou par de slides) para cada critério da rubrica, com a evidência do nível 3; narrativa guiada pela
+- **Objetivos:** um slide (ou par de slides) para cada critério da rubrica, com a evidência do nível 3 quando a temos e,
+  sempre, a do nível 2; narrativa guiada pela
   Ana (a persona que recebe a sentença) do começo ao fim; 15 min cravados no ensaio; notas do apresentador em cada slide;
   slides de reserva para as perguntas.
 - **Não objetivos:** mostrar todo o histórico semana a semana; detalhar cada modelo; demo ao vivo dependendo do servidor.
@@ -61,7 +63,7 @@ Bloco 1, cerca de 5 min: problema, proposta e arquitetura
 
 | # | Slide | Critério | Evidência para o nível 3 |
 |---|---|---|---|
-| 1 | Capa: "Seu processo trabalhista explicado, frase a frase, com a fonte" | — | Equipe, link e QR |
+| 1 | Capa: "Seu processo trabalhista explicado, frase a frase, com a fonte" | — | Os cinco integrantes (Felipe, Davi, Laysa, Mayara, João), link e QR |
 | 2 | O problema: a Ana recebe uma sentença e não entende | 1 | Personas Ana, Rafael e Mariana; trecho real de juridiquês |
 | 3 | Proposta e critério de sucesso | 1 | Explica sem aconselhar; critérios: **0 erro grave**, **toda frase com fonte**, **recusa correta de conselho**, compreensão (SUS ≥ 68, plano) |
 | 4 | Por que ML e LLM, e onde não | 1 | LLM sozinha: 11/15 recusas e 117 de 117 frases sem fonte; o que tem resposta certa fica com regras e ML medidos; impacto esperado |
@@ -92,7 +94,7 @@ Bloco 3, cerca de 5 min: operação, resultados e limites
 **Reserva (depois do 17), para as perguntas:** detalhes de recuperação, NLI, LoRA, LGPD e privacidade, decisões de MLOps e
 custos detalhados.
 
-**Lacunas assumidas:** não há teste A/B nem shadow em produção. O slide 13 apresenta o portão offline entre os dois motores e
+**Lacunas assumidas:** onde o nível 3 não é alcançado, o slide garante o 2 e nomeia a lacuna. Não há teste A/B nem shadow em produção. O slide 13 apresenta o portão offline entre os dois motores e
 o smoke com rollback como canário de uma requisição, e diz isso com clareza.
 
 ## O que fica para quem constrói
