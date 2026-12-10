@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>Ciclo de vida do motor de resposta (DAG lexai_motor) e retreino</title>
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52665d"/>
+    </marker>
+    <marker id="setav" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#96362e"/>
+    </marker>
+    <style>
+      .e { fill: #ffffff; stroke: #176b58; stroke-width: 2.5; }
+      .h { fill: #fff8e9; stroke: #b07d1a; stroke-width: 2.5; }
+      .r { fill: #f8e9e7; stroke: #96362e; stroke-width: 2.5; }
+      .b { fill: #f6f9f7; stroke: #a9b5af; stroke-width: 2; }
+      .t { font-size: 20px; font-weight: 700; fill: #153f36; }
+      .s { font-size: 15px; fill: #52665d; }
+      .k { font-size: 15px; font-weight: 700; fill: #52665d; letter-spacing: .05em; }
+      .f { stroke: #52665d; stroke-width: 2.4; fill: none; marker-end: url(#seta); }
+      .fr { stroke: #96362e; stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; marker-end: url(#setav); }
+      .fd { stroke: #52665d; stroke-width: 2; fill: none; stroke-dasharray: 6 5; marker-end: url(#seta); }
+    </style>
+  </defs>
+
+  <text class="k" x="16" y="30">DAG lexai_motor · dispara quando o corpus ou os prompts mudam</text>
+
+  <rect class="e" x="16" y="52" width="170" height="104" rx="10"/>
+  <text class="t" x="30" y="86">avaliar</text>
+  <text class="s" x="30" y="110">os 2 motores</text>
+  <text class="s" x="30" y="130">× 2 conjuntos</text>
+
+  <rect class="e" x="216" y="52" width="180" height="104" rx="10"/>
+  <text class="t" x="230" y="86">portão</text>
+  <text class="s" x="230" y="110">veto por erro grave;</text>
+  <text class="s" x="230" y="130">depois fonte e NLI</text>
+
+  <rect class="h" x="426" y="52" width="180" height="104" rx="10"/>
+  <text class="t" x="440" y="86">aprovação</text>
+  <text class="s" x="440" y="110">humana, com a</text>
+  <text class="s" x="440" y="130">tabela na tela</text>
+
+  <rect class="e" x="636" y="52" width="170" height="104" rx="10"/>
+  <text class="t" x="650" y="86">promover</text>
+  <text class="s" x="650" y="110">alias em-uso</text>
+  <text class="s" x="650" y="130">no MLflow</text>
+
+  <rect class="e" x="836" y="52" width="160" height="104" rx="10"/>
+  <text class="t" x="850" y="86">smoke</text>
+  <text class="s" x="850" y="110">pergunta real</text>
+  <text class="s" x="850" y="130">em produção</text>
+
+  <rect class="r" x="1026" y="52" width="158" height="104" rx="10"/>
+  <text class="t" x="1040" y="86">rollback</text>
+  <text class="s" x="1040" y="110">volta a versão</text>
+  <text class="s" x="1040" y="130">se o smoke falha</text>
+
+  <path class="f" d="M186,104 H214"/>
+  <path class="f" d="M396,104 H424"/>
+  <path class="f" d="M606,104 H634"/>
+  <path class="f" d="M806,104 H834"/>
+  <path class="fr" d="M996,104 H1024"/>
+  <path class="fd" d="M306,158 V200 H1180"/>
+  <text class="s" x="1180" y="192" text-anchor="end">nenhum passa ou já está em uso: para, sem falha</text>
+
+  <!-- Operação contínua -->
+  <text class="k" x="16" y="250">Operação contínua</text>
+  <rect class="b" x="16" y="270" width="250" height="104" rx="10"/>
+  <text class="t" x="30" y="304">Monitoramento</text>
+  <text class="s" x="30" y="328">diário: deriva (Evidently)</text>
+  <text class="s" x="30" y="348">e idade dos modelos</text>
+
+  <rect class="b" x="306" y="270" width="250" height="104" rx="10"/>
+  <text class="t" x="320" y="304">Aprendizado ativo</text>
+  <text class="s" x="320" y="328">com alerta, gera o lote</text>
+  <text class="s" x="320" y="348">para anotar</text>
+
+  <rect class="b" x="596" y="270" width="250" height="104" rx="10"/>
+  <text class="t" x="610" y="304">Retreino semanal</text>
+  <text class="s" x="610" y="328">pipeline DVC até o</text>
+  <text class="s" x="610" y="348">portão de regressão</text>
+
+  <rect class="b" x="886" y="270" width="298" height="104" rx="10"/>
+  <text class="t" x="900" y="304">CI e deploy</text>
+  <text class="s" x="900" y="328">portões em todo PR; imagens;</text>
+  <text class="s" x="900" y="348">deploy com smoke e rollback</text>
+
+  <path class="f" d="M266,322 H304"/>
+  <path class="f" d="M556,322 H594"/>
+  <path class="fd" d="M721,268 V160"/>
+  <text class="s" x="736" y="230">candidato vai</text>
+  <text class="s" x="736" y="250">ao portão</text>
+
+  <text class="s" x="16" y="420">Nenhuma versão vai para o ar sem passar no portão e sem aprovação humana.</text>
+  <text class="s" x="16" y="444">Cada execução fica no MLflow com commit, hash dos dados e métricas.</text>
+</svg>
