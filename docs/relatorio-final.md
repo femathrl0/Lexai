@@ -102,6 +102,30 @@ O gemma3:4b foi eliminado por falha operacional: com saída estruturada, gera ce
 
 **[Felipe, 08/12]** Análise de erros: as 2 fontes esperadas que faltaram no sistema completo e o caso do intervalo da jurisprudência ("almoço" × "repouso e alimentação").
 
+**Correção do advogado nas 111 respostas do motor A (v3.6)** (Curadoria, #143). Até aqui, o número do motor A vinha do validador automático: 96 de 111 aprovadas. O validador confere a forma (cita fonte, não traz norma de fora, não promete resultado), mas não diz se a resposta está juridicamente certa. Entre 04 e 07/12, um advogado revisou as 111 respostas da 1ª passada às cegas: via a pergunta, as fontes que o modelo recebeu (até 2) e a resposta, mas não o veredito do validador. Essa é a primeira medida jurídica do motor A.
+
+| Validador × advogado | Correta | Corrigida | Sem base | Sem avaliação | Total |
+|---|---:|---:|---:|---:|---:|
+| Aprovada | 3 | 85 | 7 | 1 | 96 |
+| Bloqueada (guardrail) | 0 | 13 | 2 | 0 | 15 |
+| **Total** | **3** | **98** | **9** | **1** | **111** |
+
+- Das 96 respostas que o validador aprovou, o advogado manteve só 3 sem alteração. Ser aprovada pelo validador não é estar juridicamente certa (ver também a limitação 3).
+- **Ressalva:** "corrigida" ainda não separa erro jurídico (resposta errada ou incompleta) de correção de forma (redação, clareza). A conferência por amostra está na #143. Até lá, 98 é o limite superior de respostas com erro jurídico, não a estimativa.
+- "Sem base" quer dizer que as fontes mostradas não permitem responder. Nesses 9 casos, a resposta certa é a recusa.
+
+**A fonte certa estava entre as mostradas?** Sim em 36, em parte em 33 e **não em 40** (2 sem resposta). Em 40 das 111, a norma ou decisão que resolve a pergunta não chegou ao modelo: o erro está na busca, não na redação (limitação 10).
+
+**Uso no fine-tuning** (critérios da Curadoria, 07/12):
+
+| Destino | Respostas | Critério |
+|---|---:|---|
+| Exemplos de treino | 67 | 58 respostas do advogado que passam no validador, citam [Fonte N] e não trazem norma de fora das fontes, mais as 9 "sem base", com a resposta padrão de recusa como alvo |
+| Lista do RAG | 41 | "fonte estava: não" e "sem base": servem para melhorar a busca, não para o treino |
+| Pendentes com a Curadoria | 12 | sem avaliação, marcadas como corrigidas sem o texto mudar, ou com correção que cita norma de fora das fontes |
+
+As listas se sobrepõem: uma resposta "sem base" pode ser exemplo de treino e entrar na lista do RAG. As perguntas e as respostas não estão no repositório, que é público, porque são perguntas protegidas da avaliação e têm trechos de decisões não anonimizados integralmente.
+
 ## 7. Multimodalidade
 
 **Leitura da foto:** antes do OCR, a foto passa por uma checagem de nitidez, contraste, inclinação, resolução e corte. Foto ruim é recusada com o motivo e o pedido de uma nova foto.
@@ -172,10 +196,13 @@ O teste com 5 a 10 pessoas foi cortado nesta versão (decisão 0015). O plano fi
 7. **Bateria pequena:** 15 perguntas na comparação das configurações; uma diferença de um caso não é significativa.
 8. **Latência:** cerca de 100 s por pergunta num único Mac.
 9. **Cortes com desvio registrado (decisão 0015):** comparação OCR × VLM; LoRA completo; teste com pessoas; entrevistas; Label Studio em operação.
+10. **A busca não entrega a fonte certa:** na correção do advogado (#143), a fonte que resolve a pergunta não chegou ao modelo em 40 das 111 respostas do motor A e chegou só em parte em outras 33. Nesses casos, melhorar a redação ou treinar o modelo não resolve: a correção é na busca. As 41 respostas da lista do RAG ficam como ponto de partida.
 
 ## 12. Trabalho futuro
 
 - BERTimbau + LoRA no tipo de documento, com rótulo ouro.
+- Fine-tuning (LoRA) do Qwen3 8B nos 67 exemplos da correção do advogado (#143). O treino está na fila do Kaggle, e o resultado não entra nesta versão.
+- Melhorar a busca nas 41 perguntas em que a fonte certa não chegou ao modelo ou as fontes não permitiam responder.
 - Modelo próprio para sentenças de primeiro grau.
 - Uma LLM menor com saída estruturada eficiente.
 - Busca direto no pgvector, sem carregar o índice em memória.
