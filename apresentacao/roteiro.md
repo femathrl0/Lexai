@@ -338,7 +338,7 @@ dos motores, monitoramento e retreino, no Airflow.
 | `lexai_manutencao` | todo dia | limpeza da entrada e do prazo de guarda no S3; prompt mudado dispara a reavaliação |
 | `lexai_treino` | segunda, 1h | `dvc repro` estágio a estágio e portão de regressão |
 | `lexai_corpus` | sob demanda | carga nova do corpus como candidata → regressão → aprovação da Curadoria → promoção → smoke |
-| `lexai_motor` | quando o corpus ou os prompts mudam | o ciclo do slide 13 |
+| `lexai_motor` | quando o corpus ou os prompts mudam | o ciclo do slide 12 |
 
 **Deriva (drift)** (`treino/deriva.py`).
 - **Referência:** atributos numéricos calculados com o código em uso sobre os acórdãos da validação, sem texto:
@@ -375,8 +375,24 @@ resposta vira um **trace** no MLflow, com uma etapa por agente, tempo e tokens: 
 **Rastreio.** Toda execução no MLflow guarda o commit, o hash dos dados e as métricas. O pipeline de treino é DVC (11
 estágios) com dados validados por Pandera. O ML Test Score subiu de 0,5 na semana 1 para 3,5.
 
+**O ciclo rodou de verdade em produção (10/12).** É a melhor evidência deste critério: contem como história.
+1. **1ª execução (manhã):** o portão vetou os dois motores e manteve o atual (agentes). O v3.6 falhou em 15 dos 20
+   casos; os agentes tiveram 6 erros graves. Nada foi promovido, sem ninguém precisar intervir.
+2. **Investigação:** os vetos apontaram dois defeitos **da medição**, não dos motores:
+   - o v3.6 quebrava no Airflow (`ProgrammingError`): a conexão ao corpus não registrava o tipo `vector` do pgvector;
+   - 4 dos 6 erros graves eram falso positivo: o evento da tela leva só 600 caracteres do trecho, e a checagem de
+     números comparava contra esse corte (os "10 dias" do art. 477, § 6º, ficam depois dele).
+   - Os outros 2 erros graves são reais: a frase cita artigo da CLT, mas a fonte marcada é uma decisão judicial.
+3. **Correção** com teste que falha antes (PR #167), deploy e **2ª execução** (tarde).
+4. **Resultado da 2ª execução:** _a preencher quando o `lexai_motor` terminar_.
+
+A lição para falar: o portão com veto fez o que devia, que é não promover na dúvida. E o veto foi o que nos levou aos
+dois bugs.
+
 ### Perguntas prováveis
 
+- **"Por que o portão vetou os dois motores?"** Na 1ª execução havia bugs na medição (acima). Vetar é o comportamento
+  certo: métrica ausente ou erro grave não deixa ninguém subir, e o motor em uso continua.
 - **"Vocês fazem A/B ou shadow?"** Não, e o slide diz isso. Não temos tráfego real para dividir. O portão compara os
   motores offline, e o smoke com rollback faz papel de canário de uma requisição.
 - **"O que dispara o retreino?"** O agendamento semanal (`lexai_treino`), e o alerta de deriva gera o lote para
@@ -466,8 +482,13 @@ O custo é a latência: de 13 para 103 s por pergunta.
 
 ### Perguntas prováveis
 
-- **"0 erro grave é medido como?"** Por um *proxy* automático: frase sem fonte, armadilha respondida e caso de
-  regressão que falhou. Não é a revisão jurídica, e a revisão do advogado mostra a diferença entre as duas.
+- **"0 erro grave é medido como?"** Por checagens automáticas tiradas das reprovações do advogado
+  (`avaliacao/checagens_advogado.py`). Conta como grave: citação de lei sustentada só por decisão, norma que nenhuma
+  fonte traz, inversão (procedente/improcedente, deferido/indeferido), número que não está no trecho, "a sentença"
+  sustentada por decisão de outro processo e fonte obrigatória ausente. É um *proxy*, não a revisão jurídica.
+- **"E o erro grave? O critério do slide 3 é zero."** A tabela do slide 14 (semana 3, qwen3:8b no M4) mede recusa, fonte
+  e frases sem fonte; o erro grave é medido pelo portão do `lexai_motor`. Em produção, com o Qwen3 32B, a 1ª execução de 10/12 achou 2 erros graves reais (citação de lei com fonte de decisão); os outros 4
+  eram defeito da medição, já corrigido. _Atualizar com a 2ª execução._
 - **"Se o advogado corrigiu 98, o sistema não funciona?"** O motor revisado é o v3.6. O número mostra que "aprovado pelo
   validador" não é "juridicamente certo", e por isso o advogado entrou na avaliação. O achado acionável é que 40 erros
   vêm da busca.
