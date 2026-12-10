@@ -12,21 +12,27 @@ O roteiro segue os **8 critérios que os mentores enviaram**, na ordem deles. Ca
 - **Perguntas prováveis**: com a resposta curta;
 - **Onde estamos na rubrica**: o nível que defendemos e, quando não é o 3, o que falta, dito com franqueza.
 
-Quem fala cada parte ainda está em definição. O critério 8 pede **fala distribuída entre os integrantes**: o ideal é
-que cada pessoa apresente pelo menos um bloco e responda às perguntas da sua área.
+**Quem fala.** O deck está na ordem de quem fala, com só 3 trocas. Por isso a ordem dos slides não é a dos
+critérios: a Laysa abre com o problema e a IA, o Davi mostra o produto funcionando, o Felipe explica como ele é
+construído e operado, e a Laysa fecha com o monitoramento e os números.
 
-| Bloco | Critérios | Slides | Tempo | Quem fala |
+| Trecho | Quem | Slides | Critérios | Tempo |
 |---|---|---|---|---|
-| 1. Problema, proposta e arquitetura | 1 e 2 | 1 a 7 | ~6 min | ___ |
-| 2. Demo, produção e custos | 3 e 4 | 8 a 11 | ~4 min | ___ |
-| 3. Operação, resultados e limites | 5, 6 e 8 | 12 a 17 | ~5 min | ___ |
-| Perguntas | 7 | reserva 18 a 23 | 10 min | todos |
+| Problema, proposta e a IA (os cinco agentes) | **Laysa** | 1 a 5 | 1 e parte do 2 | 3:05 |
+| Demo e quando dá errado | **Davi** | 6 e 7 | 3 | 2:10 |
+| Arquitetura, decisões, produção, custos e ciclo de vida (MLOps) | **Felipe** | 8 a 12 | 2, 4 e parte do 5 | 3:15 |
+| Monitoramento e deriva, resultados, modelos, erros e encerramento | **Laysa** | 13 a 17 | parte do 5, 6 e 8 | 3:20 |
+| Perguntas | todos | reserva 18 a 23 | 7 | 10 min |
+
+O critério 5 fica dividido: o **ciclo de vida** (portão, registro, promoção, rollback) é MLOps e fica com o Felipe; o
+**monitoramento e a deriva** (o que os dados mostram em produção) ficam com a Laysa. Se o Davi não puder apresentar, a
+demo passa para o Felipe; mas o critério 8 cobra a fala distribuída, então vale manter três pessoas.
 
 ---
 
 ## 1. Problema e Proposta
 
-**Slides e tempo:** 1 (capa), 2 (a Ana), 3 (proposta e critério de sucesso), 4 (por que ML/LLM). Cerca de 3 min 30 s.
+**Quem:** Laysa. **Slides e tempo:** 1 (capa), 2 (a Ana), 3 (proposta e critério de sucesso), 4 (por que ML/LLM). Cerca de 2 min 30 s.
 
 **Mensagem:** o trabalhador recebe um documento que não entende; o Lexai explica cada frase com a fonte e **não
 aconselha**. A LLM sozinha falha exatamente nisso, e nós medimos.
@@ -93,16 +99,16 @@ da literatura. Ele estava no plano do teste com pessoas, que foi **cortado** (de
 
 ## 2. Arquitetura da Solução
 
-**Slides e tempo:** 5 (arquitetura), 6 (agentes), 7 (decisões). Cerca de 2 min 30 s.
+**Quem:** Felipe (slide 8, arquitetura, e 9, decisões) e Laysa (slide 5, os cinco agentes: a construção da IA). Cerca de 1 min 45 s.
 
 **Mensagem:** a LLM só redige; tudo que tem resposta certa é medido, e nenhuma frase chega à tela sem verificação.
 
 | Item do critério | Onde |
 |---|---|
-| Diagrama da arquitetura | slide 5 |
-| Fluxo de dados | slides 5 e 6 |
-| Papel dos componentes de ML e LLM | slide 5 (verde = ML, vermelho = LLM) e slide 6 |
-| Decisões e alternativas | slide 7 (tabela com 6 decisões) |
+| Diagrama da arquitetura | slide 8 |
+| Fluxo de dados | slides 8 e 5 |
+| Papel dos componentes de ML e LLM | slide 8 (verde = ML, vermelho = LLM) e slide 5 |
+| Decisões e alternativas | slide 9 (tabela com 6 decisões) |
 
 ### Estudo técnico
 
@@ -119,7 +125,7 @@ da literatura. Ele estava no plano do teste com pessoas, que foi **cortado** (de
    no canal da tarefa. O app recebe por **streaming (SSE)**; quem reconecta lê do banco o que perdeu.
 7. Sem opt-in, o original é apagado depois da análise.
 
-**Fluxo de uma pergunta: os cinco agentes (slide 6).**
+**Fluxo de uma pergunta: os cinco agentes (slide 5, Laysa).**
 - **Triagem (regras):** mascara dados pessoais e detecta pedido de conselho. Se for conselho, recusa **antes** de
   qualquer LLM.
 - **Pesquisa (ML):** **busca híbrida**:
@@ -150,7 +156,7 @@ nenhuma frase sem sustentação aparece, nem por um instante.
 **LLM por API e privacidade.** A LLM (Qwen3 32B no OpenRouter, com o "raciocínio" desligado) só recebe texto **já
 mascarado**. O documento original nunca sai do servidor.
 
-**As decisões do slide 7** (todas em `docs/decisoes/`):
+**As decisões do slide 9** (todas em `docs/decisoes/`):
 
 | Decisão | Por que, em uma frase |
 |---|---|
@@ -178,7 +184,7 @@ mascarado**. O documento original nunca sai do servidor.
 
 ## 3. Demonstração
 
-**Slides e tempo:** 8 (vídeo da demo) e 9 (quando dá errado). Cerca de 2 min 15 s.
+**Quem:** Davi. **Slides e tempo:** 6 (vídeo da demo) e 7 (quando dá errado). Cerca de 2 min 10 s.
 
 **Mensagem:** o fluxo principal funciona em produção, e os erros esperados têm caminho próprio.
 
@@ -186,7 +192,7 @@ mascarado**. O documento original nunca sai do servidor.
 |---|---|
 | Evidência de funcionamento | vídeo de ~90 s gravado em produção (Azure) e o QR para testar ao vivo |
 | Fluxo principal | PDF → resumo por pedido → pergunta → "De onde veio esta resposta" |
-| Funcionalidades | recusa de conselho, foto ruim, frase sem trecho, modo sem LLM (slide 9) |
+| Funcionalidades | recusa de conselho, foto ruim, frase sem trecho, modo sem LLM (slide 7) |
 
 **O que falar (por cima do vídeo):** a Ana entra como visitante (nada fica guardado), envia a sentença fictícia, vê o
 que foi concedido e o que foi negado, pergunta sobre a multa do art. 477 e abre "De onde veio esta resposta": lei,
@@ -228,7 +234,7 @@ tempo e depende da rede da sala. O vídeo é a demo; o QR fica para quem quiser 
 
 ## 4. Produção, Automação e Custos
 
-**Slides e tempo:** 10 (produção) e 11 (custos). Cerca de 1 min 45 s.
+**Quem:** Felipe. **Slides e tempo:** 10 (produção) e 11 (custos). Cerca de 1 min 20 s.
 
 **Mensagem:** do PR ao servidor é automático e reversível; a LLM custa quase nada; o caro é a VM.
 
@@ -308,16 +314,16 @@ dos motores, monitoramento e retreino, no Airflow.
 
 ## 5. Monitoramento, Drift e Retreino
 
-**Slides e tempo:** 12 (monitoramento) e 13 (ciclo de vida). Cerca de 1 min 45 s.
+**Quem:** Felipe (slide 12, ciclo de vida) e Laysa (slide 13, monitoramento e deriva). Cerca de 1 min 25 s.
 
 **Mensagem:** nada vai ao ar sem portão e aprovação humana, e a deriva é checada todo dia.
 
 | Item do critério | Onde |
 |---|---|
-| Logs, métricas e alertas | slide 12: logs JSON sem texto, traces no MLflow, alerta da DAG |
-| Estratégia de monitoramento | slide 12: DAG diária |
-| Detecção de drift | slide 12: Evidently |
-| Atualização e retreino | slide 13: `lexai_motor`, retreino semanal, aprendizado ativo |
+| Logs, métricas e alertas | slide 13: logs JSON sem texto, traces no MLflow, alerta da DAG |
+| Estratégia de monitoramento | slide 13: DAG diária |
+| Detecção de drift | slide 13: Evidently |
+| Atualização e retreino | slide 12: `lexai_motor`, retreino semanal, aprendizado ativo |
 
 ### Estudo técnico
 
@@ -351,7 +357,7 @@ esforço humano vai para onde o modelo está mais inseguro.
 **Logs e traces.** Os logs são JSON estruturado e nunca guardam o texto do documento nem da pergunta (LGPD). Cada
 resposta vira um **trace** no MLflow, com uma etapa por agente, tempo e tokens: é de lá que saiu o custo do slide 11.
 
-**O ciclo do `lexai_motor` (slide 13).**
+**O ciclo do `lexai_motor` (slide 12, Felipe).**
 1. **avaliar:** os dois motores (A = v3.6; B = nossos agentes) nos dois conjuntos (regressão e demo), um de cada vez.
 2. **portão** (`avaliacao/portao_motores.py`):
    - **veto absoluto** para erro grave, armadilha respondida, caso que falhou ou métrica ausente;
@@ -386,7 +392,7 @@ Faltam para o 3: alerta ativo (e-mail ou Slack), painel de operação e A/B ou s
 
 ## 6. Avaliação e Resultados
 
-**Slides e tempo:** 14 (resultados × baseline), 15 (modelos), 16 (análise de erros e limitações). Cerca de 2 min 30 s.
+**Quem:** Laysa. **Slides e tempo:** 14 (resultados × baseline), 15 (modelos), 16 (análise de erros e limitações). Cerca de 2 min 10 s.
 
 **Mensagem:** contra o baseline, zeramos as frases sem fonte e acertamos todas as recusas; onde erramos, o erro está
 na busca, e sabemos disso porque um advogado revisou as respostas.
@@ -483,11 +489,10 @@ perguntas prováveis.
 limitações.
 
 **Como responder:**
-- **Quem responde:** a pessoa da área. Divisão sugerida por frente:
-  - ML, IA e MLOps;
-  - software, infra e dados;
-  - curadoria jurídica e avaliação.
-  Quem não é da área pode completar.
+- **Quem responde:** a pessoa da área, e quem não é da área pode completar:
+  - **Felipe:** arquitetura, deploy, CI/CD, custos, MLflow, Airflow, portões e rollback;
+  - **Laysa:** problema e escopo jurídico, agentes e busca, NLI, deriva, métricas, revisão do advogado e limitações;
+  - **Davi:** app, upload e leitura de foto, filas e streaming, LGPD no app.
 - **Formato:** resposta curta primeiro (uma frase), depois o número e de onde ele veio. Se a banca quiser mais, abrir
   o slide de reserva.
 - **Limitação:** dizer o que é, por que aconteceu e o que faríamos. Nunca defender o que não medimos.
@@ -528,32 +533,36 @@ limitações.
 
 **Tempos (estimados pelas notas, a 140 palavras por minuto):**
 
-| Slide | Tempo | Acumulado |
-|---|---|---|
-| 1 Capa | 0:25 | 0:25 |
-| 2 A Ana | 0:35 | 1:00 |
-| 3 Proposta | 0:50 | 1:50 |
-| 4 Por que ML/LLM | 0:40 | 2:30 |
-| 5 Arquitetura | 0:40 | 3:10 |
-| 6 Agentes | 0:35 | 3:45 |
-| 7 Decisões | 0:30 | 4:15 |
-| 8 Demo (vídeo) | 1:30 | 5:45 |
-| 9 Quando dá errado | 0:40 | 6:25 |
-| 10 Produção | 0:35 | 7:00 |
-| 11 Custos | 0:45 | 7:45 |
-| 12 Monitoramento | 0:40 | 8:25 |
-| 13 Ciclo de vida | 0:45 | 9:10 |
-| 14 Resultados | 0:35 | 9:45 |
-| 15 Modelos | 0:45 | 10:30 |
-| 16 Erros e limitações | 0:50 | 11:20 |
-| 17 Encerramento | 0:30 | 11:50 |
+| Slide | Quem | Tempo | Acumulado |
+|---|---|---|---|
+| 1 Capa | Laysa | 0:25 | 0:25 |
+| 2 A Ana | Laysa | 0:35 | 1:00 |
+| 3 Proposta | Laysa | 0:50 | 1:50 |
+| 4 Por que ML/LLM | Laysa | 0:40 | 2:30 |
+| 5 Os cinco agentes | Laysa | 0:35 | 3:05 |
+| 6 Demo (vídeo) | Davi | 1:30 | 4:35 |
+| 7 Quando dá errado | Davi | 0:40 | 5:15 |
+| 8 Arquitetura | Felipe | 0:40 | 5:55 |
+| 9 Decisões | Felipe | 0:30 | 6:25 |
+| 10 Produção | Felipe | 0:35 | 7:00 |
+| 11 Custos | Felipe | 0:45 | 7:45 |
+| 12 Ciclo de vida | Felipe | 0:45 | 8:30 |
+| 13 Monitoramento e deriva | Laysa | 0:40 | 9:10 |
+| 14 Resultados | Laysa | 0:35 | 9:45 |
+| 15 Modelos | Laysa | 0:45 | 10:30 |
+| 16 Erros e limitações | Laysa | 0:50 | 11:20 |
+| 17 Encerramento | Laysa | 0:30 | 11:50 |
 
 Sobram cerca de 3 min de folga para as trocas de quem fala e para imprevistos. **Regra do ensaio:** se passar de 14
 min, corte texto das notas, não slides.
 
-**Transições (frase de passagem entre blocos):**
-- 1 → 2: "Isso é o desenho. Agora, funcionando."
-- 2 → 3: "Estar no ar é metade. A outra metade é saber quando ele muda e se ele piora."
+**Passagens (a última frase de quem sai chama quem entra):**
+- Laysa → Davi (slide 5 → 6): "Agora o Davi mostra isso funcionando, em produção."
+- Davi → Felipe (slide 7 → 8): "O Felipe mostra como isso é construído e operado."
+- Felipe → Laysa (slide 12 → 13): "A Laysa mostra como sabemos quando o modelo piora e o que os números dizem."
+
+**Equilíbrio:** Laysa cerca de 6 min 25 s, Felipe 3 min 15 s e Davi 2 min 10 s. Se a banca comentar a distribuição, a
+Laysa pode passar o encerramento (slide 17) para o Felipe ou o Davi.
 
 **Checklist do dia (ter 15/12):**
 - [ ] Cedo: smoke no servidor (o deploy completo deixa a tag gravada em `.tag_atual`) e saldo do OpenRouter.
