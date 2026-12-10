@@ -77,3 +77,35 @@ def test_gravadas_acha_respostas_de_outra_versao_do_motor(motores_falsos, tmp_pa
     respostas = rodar(motores_gravados()["v36"], casos, cache=tmp_path, so_gravadas=True)
     assert [r.erro for r in respostas] == [None, None]
     assert respostas[0].eventos and respostas[0].caso_id == casos[0].id
+
+
+class MotorComTrechoLongo:
+    """Publica a frase com o trecho cortado em 600 caracteres, como o orquestrador faz para a tela."""
+    nome, versao = "agentes", "x"
+    publicar = None
+
+    def __init__(self, inteiro):
+        self.inteiro = inteiro
+
+    def responder(self, pergunta, tarefa_id=None, documento=None):
+        from types import SimpleNamespace
+
+        from contratos import Frase
+
+        self.publicar(Frase(ordem=0, texto="A empresa tem até 10 dias [Fonte 1].", trecho_id="t1",
+                            fonte="CLT, Art. 477", trecho_texto=self.inteiro[:600]))
+        trecho = SimpleNamespace(id="t1", texto=self.inteiro)
+        return SimpleNamespace(evidencias=SimpleNamespace(trechos=[trecho]))
+
+    def etapas(self, r):
+        return []
+
+
+def test_avaliacao_mede_contra_o_trecho_inteiro():
+    """O evento leva só 600 caracteres do trecho; números e NLI têm de ser conferidos contra o trecho inteiro."""
+    from avaliacao.rodar_avaliacao import _responder
+
+    inteiro = "Art. 477. " + "x" * 700 + " § 6º O pagamento deverá ser efetuado até dez dias contados do término."
+    r = _responder(MotorComTrechoLongo(inteiro), carregar("demo")[0], verificador=None)
+    assert r.erro is None
+    assert [e["trecho_texto"] for e in r.eventos if e["tipo"] == "frase"] == [inteiro]

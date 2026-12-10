@@ -69,3 +69,17 @@ def test_v36_conecta_com_url_do_psycopg():
 
     assert url_psycopg("postgresql+psycopg://u:s@postgres:5432/lexai") == "postgresql://u:s@postgres:5432/lexai"
     assert url_psycopg("postgresql://u:s@h/db") == "postgresql://u:s@h/db"
+
+
+def test_v36_registra_o_tipo_vector_na_conexao(monkeypatch):
+    """Sem o `register_vector`, o psycopg recusa o vetor da busca (ndarray) e o v3.6 falha em todo caso que busca."""
+    import pgvector.psycopg
+    import psycopg
+
+    from worker.motores import conectar_corpus
+
+    conexao, registradas, urls = object(), [], []
+    monkeypatch.setattr(psycopg, "connect", lambda url, **kw: urls.append(url) or conexao)
+    monkeypatch.setattr(pgvector.psycopg, "register_vector", registradas.append)
+    assert conectar_corpus("postgresql+psycopg://u:s@postgres:5432/lexai") is conexao
+    assert registradas == [conexao] and urls == ["postgresql://u:s@postgres:5432/lexai"]

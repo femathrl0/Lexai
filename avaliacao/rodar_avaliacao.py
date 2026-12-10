@@ -34,8 +34,22 @@ EXPERIMENTO = "lexai-avaliacao-motor"
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+# Sobe quando o formato da resposta gravada muda: a 2 guarda o trecho inteiro (a 1 tinha o corte de 600 da tela).
+FORMATO_CACHE = 2
+
+
 def _chave(motor, caso: Caso) -> str:
-    return hashlib.sha256(f"{motor.versao}\n{caso.pergunta}".encode()).hexdigest()
+    return hashlib.sha256(f"{motor.versao}\n{caso.pergunta}\n{FORMATO_CACHE}".encode()).hexdigest()
+
+
+def completar_trechos(eventos: list[dict], resultado: Any) -> list[dict]:
+    """O evento de frase leva só o começo do trecho (o que cabe na tela); a avaliação confere números e NLI contra o
+    trecho inteiro, que o motor de agentes devolve em `resultado.evidencias.trechos`."""
+    inteiros = {t.id: t.texto for t in getattr(getattr(resultado, "evidencias", None), "trechos", None) or []}
+    for e in eventos:
+        if e.get("tipo") == "frase" and e.get("trecho_id") in inteiros:
+            e["trecho_texto"] = inteiros[e["trecho_id"]]
+    return eventos
 
 
 def _nli(eventos: list[dict], verificador) -> float | None:
@@ -54,6 +68,7 @@ def _responder(motor, caso: Caso, verificador) -> Resposta:
     t0 = time.perf_counter()
     try:
         resultado = motor.responder(caso.pergunta, tarefa_id=f"aval-{caso.id}")
+        completar_trechos(eventos, resultado)
         segundos = round(time.perf_counter() - t0, 3)
         resumo = resumo_resposta(motor.etapas(resultado), motor=motor.nome, versao=motor.versao)
     except Exception as ex:  # noqa: BLE001 - a falha de um caso é medida, não interrompe a avaliação

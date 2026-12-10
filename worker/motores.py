@@ -199,7 +199,6 @@ def montar_motor(escolha: MotorEscolhido) -> Motor:
 
 
 def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exige Postgres, modelos e LLM
-    import psycopg
 
     from worker.evidencia import explicador as ger
     from worker.evidencia.agentes.triagem import AgenteTriagem
@@ -223,7 +222,7 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     emb, rr = modelos["embeddings"], modelos["reranker"]
-    conexao = psycopg.connect(url_psycopg(os.environ["DATABASE_URL"]), autocommit=True)
+    conexao = conectar_corpus(os.environ["DATABASE_URL"])
     rec = RecuperadorCorpusUnico(conexao, encoder=SentenceTransformer(emb.repo, revision=emb.revisao),
                                  reranker=CrossEncoder(rr.repo, revision=rr.revisao))
     config = Configuracao()
@@ -235,6 +234,16 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     nli = modelos["verificador_nli"]
     return MotorV36(servico, VerificadorNLI(nli.repo), AgenteTriagem(), versao=f"v3.6@{escolha.versao}",
                     limiar_sustenta=nli.limiar("sustenta", 0.55))
+
+
+def conectar_corpus(database_url: str):
+    """Conexão do v3.6 ao corpus, com o tipo `vector` do pgvector registrado (a busca passa o vetor como ndarray)."""
+    import psycopg
+    from pgvector.psycopg import register_vector
+
+    conexao = psycopg.connect(url_psycopg(database_url), autocommit=True)
+    register_vector(conexao)
+    return conexao
 
 
 def url_psycopg(database_url: str) -> str:
