@@ -223,7 +223,7 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     emb, rr = modelos["embeddings"], modelos["reranker"]
-    conexao = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    conexao = psycopg.connect(url_psycopg(os.environ["DATABASE_URL"]), autocommit=True)
     rec = RecuperadorCorpusUnico(conexao, encoder=SentenceTransformer(emb.repo, revision=emb.revisao),
                                  reranker=CrossEncoder(rr.repo, revision=rr.revisao))
     config = Configuracao()
@@ -235,6 +235,11 @@ def _montar_v36(escolha: MotorEscolhido) -> MotorV36:  # pragma: no cover - exig
     nli = modelos["verificador_nli"]
     return MotorV36(servico, VerificadorNLI(nli.repo), AgenteTriagem(), versao=f"v3.6@{escolha.versao}",
                     limiar_sustenta=nli.limiar("sustenta", 0.55))
+
+
+def url_psycopg(database_url: str) -> str:
+    """O `DATABASE_URL` é do SQLAlchemy (`postgresql+psycopg://`); o psycopg puro só aceita `postgresql://`."""
+    return database_url.replace("postgresql+psycopg://", "postgresql://", 1)
 
 
 def main() -> None:

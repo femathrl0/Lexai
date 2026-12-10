@@ -182,16 +182,27 @@ services:
       LLM_API_URL: ${LLM_API_URL:-https://openrouter.ai/api/v1}
       LLM_API_MODELO: ${LLM_API_MODELO:-qwen/qwen3-8b:free}
       LLM_API_CHAVE: ${LLM_API_CHAVE:?}
+      # ... e com os mesmos encoders do worker: pesos do volume `modelos` (só leitura), sem rede para o Hugging Face
+      BUSCADOR: ${BUSCADOR:-local}
+      DISPOSITIVO: ${DISPOSITIVO:-cpu}
+      HF_HOME: /modelos/hf
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
       # Smoke test pós-promoção (treino/smoke.py) pela rede interna, sem passar pelo Caddy
       LEXAI_SMOKE_USUARIO: ${LEXAI_SMOKE_USUARIO:-}
       LEXAI_SMOKE_SENHA: ${LEXAI_SMOKE_SENHA:-}
+      # Connection e Variables que os DAGs leem (orquestracao/etapas.py::ENV_TAREFAS), vindas do ambiente: sem elas,
+      # toda tarefa com `env=ENV_TAREFAS` falha ao montar o template, e criá-las à mão na tela se perde num servidor novo.
+      AIRFLOW_CONN_LEXAI_MLFLOW: '{"conn_type": "http", "host": "http://mlflow:5000/mlflow"}'
+      AIRFLOW_VAR_LEXAI_SMOKE_API: http://backend:8000
+      AIRFLOW_VAR_LEXAI_SMOKE_USUARIO: ${LEXAI_SMOKE_USUARIO:-}
+      AIRFLOW_VAR_LEXAI_SMOKE_SENHA: ${LEXAI_SMOKE_SENHA:-}
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-lexai}:${POSTGRES_PASSWORD:?}@postgres:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin  # usuário:papel; a senha é gerada no 1º início (log)
       AIRFLOW__API__PORT: 8080
       AIRFLOW__API__BASE_URL: ${URL_PUBLICA:-http://localhost}/airflow
     ports: ["127.0.0.1:18080:8080"]  # túnel SSH: http://127.0.0.1:18080/airflow
-    volumes: [previsoes:/opt/lexai/app/dados/output, airflow_logs:/opt/airflow/logs]
+    volumes: [previsoes:/opt/lexai/app/dados/output, airflow_logs:/opt/airflow/logs, modelos:/modelos:ro]
     depends_on: { postgres: { condition: service_healthy }, mlflow: { condition: service_healthy },
                   volumes-permissoes: { condition: service_completed_successfully } }
     healthcheck:
@@ -199,8 +210,8 @@ services:
       interval: 30s
       retries: 20
       start_period: 120s
-    # O desenho reserva ~2 GB; as avaliações do lexai_motor carregam os encoders em CPU e pedem mais. Nesse caso,
-    # suba AIRFLOW_MEMORIA e pare o worker durante a rodada (mesma regra do M4).
+    # O desenho reserva ~2 GB; as avaliações do lexai_motor carregam os encoders em CPU e pedem mais. Para rodar o
+    # lexai_motor, suba AIRFLOW_MEMORIA (6g na VM de 16 GB da Azure, com o worker parado na maior parte do tempo).
     deploy: { resources: { limits: { memory: "${AIRFLOW_MEMORIA:-2g}" } } }
 
 volumes:
