@@ -3,11 +3,11 @@
   "private": true,
   "description": "Apresentação final do Lexai (Marp): HTML para o GitHub Pages e PDF de reserva",
   "scripts": {
-    "build:html": "marp slides.md --theme tema.css --html -o dist/index.html",
-    "build:pdf": "marp slides.md --theme tema.css --html --pdf --allow-local-files -o dist/lexai-apresentacao.pdf",
+    "build:html": "marp slides.md --no-stdin --theme tema.css --html -o dist/index.html",
+    "build:pdf": "marp slides.md --no-stdin --theme tema.css --html --pdf --allow-local-files -o dist/lexai-apresentacao.pdf",
     "copiar": "node -e \"const fs=require('fs');for(const d of ['img','demo'])if(fs.existsSync(d))fs.cpSync(d,'dist/'+d,{recursive:true,filter:s=>!s.endsWith('.py')})\"",
     "build": "npm run build:html && npm run build:pdf && npm run copiar",
-    "ver": "marp slides.md --theme tema.css --html --server"
+    "ver": "marp slides.md --no-stdin --theme tema.css --html --server"
   },
   "devDependencies": {
     "@marp-team/marp-cli": "4.5.1"

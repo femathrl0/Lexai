@@ -17,8 +17,8 @@ section {
   font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   font-size: 28px;
   line-height: 1.35;
-  padding: 56px 72px 48px;
-  justify-content: flex-start;
+  padding: 48px 56px 40px;
+  justify-content: center;
 }
 
 section::after { /* número da página */
