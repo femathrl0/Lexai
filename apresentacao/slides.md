@@ -378,14 +378,14 @@ Origem: relatorio-final.md, seções 5 e 12; treino/relatorios/lora_tipo.md.
 
 # LGPD e privacidade
 
-- Nome, CPF, CNPJ e endereço **mascarados** antes de qualquer agente
+- CPF, CNPJ, processo, e-mail, telefone e nome das partes **mascarados**
 - Visitante: documento processado e **descartado**
 - Conta: original guardado só com **opt-in**, criptografado
 - Teste de **isolamento** no CI: ninguém vê o documento de outro
 - Logs sem texto; "apagar meus dados" no app
 
 <!--
-A LLM por API só recebe texto já mascarado.
+A LLM por API só recebe texto já mascarado. Limitação: nome solto no meio do texto (fora de "RECLAMANTE:" etc.) não é pego (worker/leitura/extracao.py).
 Senhas com Argon2; consentimento gravado com a versão dos termos.
 Origem: relatorio-final.md, seção 9.
 -->
