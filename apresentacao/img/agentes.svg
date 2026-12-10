@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>Uma pergunta, cinco agentes</title>
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52665d"/>
+    </marker>
+    <marker id="setav" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#96362e"/>
+    </marker>
+    <style>
+      .regra { fill: #ffffff; stroke: #52665d; stroke-width: 2.5; }
+      .ml { fill: #e3f4ee; stroke: #00a37f; stroke-width: 2.5; }
+      .llm { fill: #f8e9e7; stroke: #96362e; stroke-width: 2.5; }
+      .t { font-size: 23px; font-weight: 700; fill: #153f36; }
+      .s { font-size: 16px; fill: #52665d; }
+      .k { font-size: 14px; font-weight: 700; letter-spacing: .06em; }
+      .f { stroke: #52665d; stroke-width: 2.4; fill: none; marker-end: url(#seta); }
+      .volta { stroke: #96362e; stroke-width: 2; fill: none; stroke-dasharray: 7 5; marker-end: url(#setav); }
+      .rot { font-size: 16px; fill: #96362e; font-style: italic; }
+    </style>
+  </defs>
+
+  <text class="s" x="16" y="40">Pergunta da pessoa</text>
+  <path class="f" d="M40,52 V120"/>
+
+  <!-- 5 agentes -->
+  <rect class="regra" x="16" y="126" width="200" height="150" rx="12"/>
+  <text class="k" x="36" y="156" fill="#52665d">REGRAS</text>
+  <text class="t" x="36" y="188">Triagem</text>
+  <text class="s" x="36" y="216">mascara dados</text>
+  <text class="s" x="36" y="238">pessoais, recusa</text>
+  <text class="s" x="36" y="258">pedido de conselho</text>
+
+  <rect class="ml" x="256" y="126" width="200" height="150" rx="12"/>
+  <text class="k" x="276" y="156" fill="#00795e">ML</text>
+  <text class="t" x="276" y="188">Pesquisa</text>
+  <text class="s" x="276" y="216">lei, súmulas e o</text>
+  <text class="s" x="276" y="238">documento da pessoa</text>
+  <text class="s" x="276" y="258">BGE-M3 + reranker</text>
+
+  <rect class="llm" x="496" y="126" width="200" height="150" rx="12"/>
+  <text class="k" x="516" y="156" fill="#96362e">LLM</text>
+  <text class="t" x="516" y="188">Análise</text>
+  <text class="s" x="516" y="216">cada frase com o</text>
+  <text class="s" x="516" y="238">trecho que a sustenta</text>
+
+  <rect class="llm" x="736" y="126" width="200" height="150" rx="12"/>
+  <text class="k" x="756" y="156" fill="#96362e">LLM</text>
+  <text class="t" x="756" y="188">Comunicação</text>
+  <text class="s" x="756" y="216">linguagem simples,</text>
+  <text class="s" x="756" y="238">sem mudar o sentido</text>
+
+  <rect class="ml" x="976" y="126" width="208" height="150" rx="12"/>
+  <text class="k" x="996" y="156" fill="#00795e">ML</text>
+  <text class="t" x="996" y="188">Validação</text>
+  <text class="s" x="996" y="216">NLI confere cada</text>
+  <text class="s" x="996" y="238">frase contra o trecho</text>
+
+  <path class="f" d="M216,200 H254"/>
+  <path class="f" d="M456,200 H494"/>
+  <path class="f" d="M696,200 H734"/>
+  <path class="f" d="M936,200 H974"/>
+
+  <!-- Retentativas -->
+  <path class="volta" d="M1060,278 V330 H596 V280"/>
+  <text class="rot" x="828" y="322" text-anchor="middle">frase sem sustentação: reescreve uma vez</text>
+  <path class="volta" d="M1120,278 V386 H356 V280"/>
+  <text class="rot" x="738" y="378" text-anchor="middle">nenhuma frase com fonte: nova busca uma vez</text>
+
+  <!-- Saída -->
+  <path class="f" d="M1080,124 V64"/>
+  <text class="s" x="1080" y="40" text-anchor="middle">só a frase verificada chega à tela</text>
+  <text class="s" x="16" y="424">Triagem recusa antes de qualquer LLM · cada frase sai com a fonte · o orquestrador registra o rastro sem texto</text>
+</svg>

@@ -1,0 +1,87 @@
+/* @theme lexai */
+/* Tema da apresentação final: as cores do app (frontend/src/index.css), letra grande para projetor. */
+@import 'default';
+
+:root {
+  --verde-escuro: #153f36;
+  --verde: #176b58;
+  --cinza: #52665d;
+  --cinza-claro: #dce4df;
+  --creme: #fff8e9;
+  --alerta: #96362e;
+}
+
+section {
+  background: #ffffff;
+  color: var(--verde-escuro);
+  font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 28px;
+  line-height: 1.35;
+  padding: 48px 56px 40px;
+  justify-content: center;
+}
+
+section::after { /* número da página */
+  color: var(--cinza);
+  font-size: 18px;
+}
+
+h1 {
+  color: var(--verde-escuro);
+  font-size: 44px;
+  line-height: 1.15;
+  margin: 0 0 24px;
+  border-bottom: 4px solid var(--verde);
+  padding-bottom: 10px;
+}
+
+h2 { color: var(--verde); font-size: 32px; margin: 0 0 16px; }
+h3 { color: var(--cinza); font-size: 26px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+
+strong { color: var(--verde); }
+em { color: var(--cinza); font-style: normal; }
+a { color: var(--verde); }
+
+ul, ol { margin: 0; padding-left: 1.1em; }
+li { margin: 6px 0; }
+li::marker { color: var(--verde); }
+
+table { border-collapse: collapse; font-size: 24px; margin: 8px 0; }
+th { background: var(--verde-escuro); color: #ffffff; font-weight: 600; text-align: left; padding: 8px 14px; }
+td { border-bottom: 1px solid var(--cinza-claro); padding: 7px 14px; }
+tr:nth-child(even) td { background: #f6f9f7; }
+
+img { background: transparent; }
+code { background: var(--cinza-claro); color: var(--verde-escuro); border-radius: 4px; padding: 0 6px; font-size: .85em; }
+
+/* Capa e encerramento */
+section.lead {
+  background: var(--verde-escuro);
+  color: #ffffff;
+  justify-content: center;
+}
+section.lead h1 { color: #ffffff; font-size: 84px; border: 0; margin-bottom: 8px; }
+section.lead h2 { color: var(--creme); font-size: 36px; font-weight: 400; }
+section.lead p { color: var(--cinza-claro); font-size: 26px; }
+section.lead strong { color: var(--creme); }
+
+/* Número grande com a legenda embaixo */
+.destaque { display: flex; gap: 40px; margin: 12px 0 20px; }
+.destaque div { flex: 1; border-left: 6px solid var(--verde); padding-left: 16px; }
+.destaque b { display: block; font-size: 56px; line-height: 1.05; color: var(--verde); }
+.destaque b.alerta { color: var(--alerta); }
+.destaque span { font-size: 22px; color: var(--cinza); }
+
+/* Duas colunas: texto e imagem */
+.colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }
+
+/* Caixa de franqueza: o que falta para o nível seguinte */
+.falta { margin-top: 14px; border-left: 6px solid var(--alerta); background: #fbf1ef; padding: 8px 16px; font-size: 22px; color: var(--alerta); }
+
+/* Rodapé de origem dos números, discreto */
+.fonte { position: absolute; bottom: 22px; left: 72px; font-size: 16px; color: var(--cinza); }
+
+/* Slides de reserva (perguntas da banca) */
+section.reserva { background: #f6f9f7; }
+section.reserva h1 { font-size: 36px; border-bottom-color: var(--cinza); }
+section.reserva h1::before { content: "Reserva · "; color: var(--cinza); font-weight: 400; }

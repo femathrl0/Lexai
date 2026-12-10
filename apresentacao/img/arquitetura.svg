@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>Arquitetura do Lexai</title>
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52665d"/>
+    </marker>
+    <style>
+      .caixa { fill: #ffffff; stroke: #52665d; stroke-width: 2; }
+      .ml { fill: #e3f4ee; stroke: #00a37f; stroke-width: 2.5; }
+      .llm { fill: #f8e9e7; stroke: #96362e; stroke-width: 2.5; }
+      .apoio { fill: #f6f9f7; stroke: #a9b5af; stroke-width: 2; }
+      .t { font-size: 21px; font-weight: 700; fill: #153f36; }
+      .s { font-size: 16px; fill: #52665d; }
+      .tm { font-size: 17px; font-weight: 600; fill: #153f36; }
+      .rot { font-size: 15px; fill: #52665d; font-style: italic; }
+      .f { stroke: #52665d; stroke-width: 2.2; fill: none; marker-end: url(#seta); }
+      .fd { stroke: #52665d; stroke-width: 2; fill: none; stroke-dasharray: 6 5; marker-end: url(#seta); }
+    </style>
+  </defs>
+
+  <!-- Caminho principal -->
+  <rect class="caixa" x="16" y="160" width="150" height="96" rx="10"/>
+  <text class="t" x="91" y="200" text-anchor="middle">App web</text>
+  <text class="s" x="91" y="226" text-anchor="middle">React · HTTPS</text>
+
+  <rect class="caixa" x="206" y="160" width="170" height="96" rx="10"/>
+  <text class="t" x="291" y="200" text-anchor="middle">Backend</text>
+  <text class="s" x="291" y="226" text-anchor="middle">FastAPI · sem ML</text>
+
+  <rect class="caixa" x="416" y="160" width="150" height="96" rx="10"/>
+  <text class="t" x="491" y="200" text-anchor="middle">Redis</text>
+  <text class="s" x="491" y="226" text-anchor="middle">filas e eventos</text>
+
+  <path class="f" d="M166,196 H204"/>
+  <path class="f" d="M376,196 H414"/>
+  <path class="fd" d="M414,226 H378"/>
+  <path class="fd" d="M204,226 H168"/>
+  <text class="rot" x="185" y="282" text-anchor="middle">frases por</text>
+  <text class="rot" x="185" y="300" text-anchor="middle">streaming</text>
+
+  <!-- Worker -->
+  <rect x="606" y="26" width="340" height="392" rx="14" fill="#ffffff" stroke="#153f36" stroke-width="2.5"/>
+  <text class="t" x="626" y="58">Worker</text>
+  <text class="s" x="626" y="80">o único processo que carrega modelos</text>
+
+  <rect class="ml" x="624" y="96" width="304" height="48" rx="8"/>
+  <text class="tm" x="640" y="126">Leitura da foto e OCR</text>
+  <rect class="ml" x="624" y="152" width="304" height="48" rx="8"/>
+  <text class="tm" x="640" y="182">Tipo, fase, resultado: regras</text>
+  <rect class="ml" x="624" y="208" width="304" height="48" rx="8"/>
+  <text class="tm" x="640" y="238">Busca: BGE-M3 + reranker</text>
+  <rect class="ml" x="624" y="264" width="304" height="48" rx="8"/>
+  <text class="tm" x="640" y="294">Verificador NLI, frase a frase</text>
+  <rect class="llm" x="624" y="328" width="304" height="72" rx="8"/>
+  <text class="tm" x="640" y="358">Agentes que redigem a resposta</text>
+  <text class="s" x="640" y="384">Análise e Comunicação</text>
+
+  <path class="f" d="M566,208 H604"/>
+
+  <!-- Destinos do worker -->
+  <rect class="caixa" x="986" y="140" width="198" height="96" rx="10"/>
+  <text class="t" x="1085" y="180" text-anchor="middle">Postgres</text>
+  <text class="s" x="1085" y="206" text-anchor="middle">pgvector · corpus</text>
+  <text class="s" x="1085" y="226" text-anchor="middle">resultados · tarefas</text>
+  <path class="f" d="M946,190 H984"/>
+
+  <rect class="llm" x="986" y="314" width="198" height="96" rx="10"/>
+  <text class="t" x="1085" y="352" text-anchor="middle">LLM por API</text>
+  <text class="s" x="1085" y="378" text-anchor="middle">Qwen3 32B</text>
+  <text class="s" x="1085" y="398" text-anchor="middle">OpenRouter</text>
+  <path class="f" d="M928,364 H984"/>
+  <text class="rot" x="1085" y="432" text-anchor="middle">só texto mascarado</text>
+
+  <!-- Apoio -->
+  <rect class="apoio" x="416" y="454" width="150" height="78" rx="10"/>
+  <text class="t" x="491" y="488" text-anchor="middle">MinIO</text>
+  <text class="s" x="491" y="512" text-anchor="middle">só com opt-in</text>
+
+  <rect class="apoio" x="606" y="454" width="160" height="78" rx="10"/>
+  <text class="t" x="686" y="488" text-anchor="middle">MLflow</text>
+  <text class="s" x="686" y="512" text-anchor="middle">registro de modelos</text>
+
+  <rect class="apoio" x="786" y="454" width="160" height="78" rx="10"/>
+  <text class="t" x="866" y="488" text-anchor="middle">Airflow</text>
+  <text class="s" x="866" y="512" text-anchor="middle">avaliação · portão</text>
+
+  <rect class="apoio" x="986" y="454" width="198" height="78" rx="10"/>
+  <text class="t" x="1085" y="488" text-anchor="middle">GitHub Actions</text>
+  <text class="s" x="1085" y="512" text-anchor="middle">CI · imagens · deploy</text>
+
+  <path class="fd" d="M686,452 V420"/>
+  <path class="fd" d="M866,452 V420"/>
+
+  <!-- Legenda -->
+  <rect class="ml" x="16" y="560" width="22" height="22" rx="4"/>
+  <text class="s" x="46" y="577">ML: modelos treinados, encoders e regras medidas</text>
+  <rect class="llm" x="476" y="560" width="22" height="22" rx="4"/>
+  <text class="s" x="506" y="577">LLM: redação em linguagem simples</text>
+  <rect class="apoio" x="806" y="560" width="22" height="22" rx="4"/>
+  <text class="s" x="836" y="577">operação (MLOps)</text>
+</svg>
