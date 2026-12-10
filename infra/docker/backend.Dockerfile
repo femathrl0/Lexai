@@ -8,6 +8,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-default-groups --group backend --no-install-project
 COPY contratos contratos
 COPY comum comum
+COPY corpus/catalogo corpus/catalogo
 COPY backend backend
 COPY worker/__init__.py worker/filas.py worker/
 COPY alembic.ini alembic.ini
