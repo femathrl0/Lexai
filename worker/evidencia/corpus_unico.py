@@ -15,6 +15,7 @@ import numpy as np
 from contratos import Evidencias, Segmentos, TrechoEvidencia
 from worker.evidencia.recuperador import (
     Configuracao,
+    _rota_de_processo,
     alerta_lei_posterior,
     rrf,
     selecionar_uniao,
@@ -191,6 +192,7 @@ class RecuperadorCorpusUnico:
             unidades.append(u)
 
         por_fonte = {f: [u for u in unidades if u["fonte"] == f] for f in config.fontes}
+        tipo = _rota_de_processo(por_fonte, config, vetor)
         if config.entrega_por_fonte:
             entregues = [u for f in config.fontes for u in por_fonte[f][: config.entrega_por_fonte.get(f, 0)]]
         else:
@@ -230,6 +232,7 @@ class RecuperadorCorpusUnico:
             ranking_unidades=[(u["fonte"], u["unidade"]) for u in unidades],
             ranking_por_fonte={f: [(u["fonte"], u["unidade"]) for u in lista] for f, lista in por_fonte.items()},
             com_cotas=bool(config.entrega_por_fonte),
+            tipo_pergunta=tipo,
             candidatos_detalhe=[
                 dict(fonte=c["fonte"], unidade=c["unidade"], metadata=c["metadata"]) for c in candidatos
             ],

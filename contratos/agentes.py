@@ -16,7 +16,7 @@ from .resposta import RespostaVerificada
 
 NomeAgente = Literal["orquestrador", "leitura", "triagem", "pesquisa", "analise", "comunicacao", "validacao"]
 Acao = Literal["responder", "orientar_sem_aconselhar", "fora_escopo", "consulta_individual", "institucional",
-               "outra_jurisdicao"]
+               "outra_jurisdicao", "glossario"]
 Persona = Literal["leigo", "advogado"]
 
 
