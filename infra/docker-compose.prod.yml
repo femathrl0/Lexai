@@ -84,6 +84,11 @@ services:
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
       LEXAI_PREVISOES_DIR: /app/dados/output/previsoes
       LEXAI_SEM_LLM: ${LEXAI_SEM_LLM:-0}  # 1 = documento sem a explicação da LLM (teste de fumaça, LLM fora do ar)
+      # Contribuições da Laisa (docs/contribuicoes/), ligadas no site; 0 no .env.prod desliga cada uma sem novo build.
+      LEXAI_GLOSSARIO_TRIAGEM: ${LEXAI_GLOSSARIO_TRIAGEM:-1}  # verbete do glossário na Triagem, sem busca nem LLM
+      LEXAI_PEDIR_DOCUMENTO: ${LEXAI_PEDIR_DOCUMENTO:-1}      # decisão do próprio processo: pede a foto ou o PDF
+      LEXAI_ROTA_PROCESSO: ${LEXAI_ROTA_PROCESSO:-1}          # classificador do tipo da pergunta prioriza a lei processual
+      LEXAI_CASOS_SENSIVEIS: ${LEXAI_CASOS_SENSIVEIS:-1}      # risco imediato e casos graves: canais de atendimento humano
     volumes: [modelos:/modelos, previsoes:/app/dados/output]
     depends_on:
       redis: { condition: service_healthy }
