@@ -104,8 +104,30 @@ class Configuracao:
     uniao_reranker: tuple = ('precedentes',)
     expandir_sinonimos: bool = True      # acrescenta sinônimos jurídicos à pergunta (src/integracao/sinonimos.py)
     alerta_lei_posterior: bool = True    # precedente anterior a mudança da lei (False reproduz a geração v3.2)
+    # extras['priorizar_legislacao'] (fora dos campos para não mudar a configuração congelada da v3.5 e da v3.6):
+    # 'processo': na legislação, os artigos de processo (CLT 643 a 910, 625-A a 625-H e CPC) vêm antes, na ordem do
+    # reranker; os outros seguem depois. 'auto': faz isso só quando o classificador de tipo da pergunta
+    # (worker/evidencia/tipo_pergunta.py, sobre o mesmo vetor da busca) tem confiança de que ela é sobre o processo.
+    # Sem a chave, LEXAI_ROTA_PROCESSO=1 liga o 'auto'; sem os dois, ordem normal.
     extras: dict = field(default_factory=dict)
 
+
+
+def _rota_de_processo(por_fonte, config, vetor):
+    """Classifica a pergunta (processo × direitos) e, se for o caso, põe os artigos de processo na frente da
+    legislação. Devolve o tipo para o diagnóstico ({'tipo', 'probabilidade', 'versao'}) ou None."""
+    from worker.evidencia import tipo_pergunta as tp
+    rota = tp.rota_de_processo(config.extras)
+    if rota is None:
+        return None
+    tipo = None
+    if rota == 'auto':
+        modelo = tp.carregar()
+        if modelo is not None and vetor is not None:
+            t, p = modelo.tipo(vetor)
+            tipo = dict(tipo=t, probabilidade=round(p, 4), versao=modelo.versao)
+    tp.priorizar_processo(por_fonte, rota, tipo)
+    return tipo
 
 def configuracao_com_precedentes(**alteracoes):
     """Configuração com a terceira fonte (notebook 06 de precedentes): 3 artigos, 3 decisões e 3 precedentes;
@@ -415,6 +437,7 @@ class Recuperador:
             vistas[chave] = u
             unidades.append(u)
         por_fonte = {f: [u for u in unidades if u['fonte'] == f] for f in config.fontes}
+        tipo = _rota_de_processo(por_fonte, config, vetor)
         if config.entrega_por_fonte:
             # Cada fonte entrega suas melhores unidades; a legislação vem antes da jurisprudência no contexto.
             entregues = [u for f in config.fontes for u in por_fonte[f][:config.entrega_por_fonte.get(f, 0)]]
@@ -443,7 +466,7 @@ class Recuperador:
                            pergunta_busca=pergunta,
                            ranking_unidades=[(u['fonte'], u['unidade']) for u in unidades],
                            ranking_por_fonte={f: [(u['fonte'], u['unidade']) for u in lista] for f, lista in por_fonte.items()},
-                           com_cotas=bool(config.entrega_por_fonte),
+                           com_cotas=bool(config.entrega_por_fonte), tipo_pergunta=tipo,
                            candidatos_detalhe=[dict(fonte=c['fonte'], unidade=c['unidade'], metadata=c['metadata'])
                                                for c in candidatos])
         return entregues, diagnostico
