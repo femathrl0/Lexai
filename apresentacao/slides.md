@@ -122,9 +122,15 @@ Origem: docs/decisoes/0002-orquestracao-multiagente.md.
 </div>
 
 <!--
-[3:05–4:35 · Mayara] Critério 3. Vídeo de cerca de 90 s gravado em produção (Azure); não precisa mostrar ao vivo, o QR fica para quem quiser testar.
-Narração (acompanhe o vídeo, uma frase por passo): a Ana envia o documento como visitante, nada fica guardado. O resumo diz o que foi concedido e o que foi negado, com o trecho do dispositivo.
-Ela pergunta sobre a multa do art. 477; cada frase da resposta tem o trecho. Em "De onde veio esta resposta" aparecem a lei, a súmula e o trecho do próprio documento.
+[3:05–4:35 · Mayara] Critério 3. Demo ao vivo no app em produção (Azure). Sem vídeo.
+Antes da banca, deixe duas abas prontas (roteiro, seção 3): na aba 1 o PDF fictício já analisado; na aba 2 a pergunta da multa do art. 477 já respondida.
+Fala, uma frase por passo:
+1. (aba 1) "Este é o Lexai no ar. A Ana entrou como visitante, então nada fica guardado, e enviou a sentença."
+2. "O resumo mostra, pedido a pedido, o que foi concedido e o que foi negado, com o trecho da sentença."
+3. (aba 2) "Ela perguntou sobre a multa do artigo 477. Cada frase da resposta tem a fonte. A resposta leva cerca de 2 minutos, porque cada frase passa pelo verificador; por isso já deixamos esta pronta."
+4. (clique em "De onde veio esta resposta") "Aqui aparecem a lei, a súmula e o trecho do próprio documento."
+5. "Quem quiser testar, o QR abre o app."
+Se o app não abrir: "A rede não ajudou; o QR fica para depois." e siga para o próximo slide.
 Documento fictício: avaliacao/multimodal/documentos/.
 -->
 

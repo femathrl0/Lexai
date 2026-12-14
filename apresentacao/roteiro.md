@@ -17,7 +17,7 @@ porque o trabalho é do grupo. O deck está na ordem de quem fala, não na dos c
 proposta, a Laysa explica por que uma LLM sozinha não basta e como a IA é montada, a Mayara mostra o produto
 funcionando, o Felipe explica como ele é construído, operado e monitorado, a Laysa mostra os números e a Mayara fecha.
 
-João e Mayara ficam com as partes **sem defesa técnica**: o problema, a proposta, a narração do vídeo da demo, a tabela
+João e Mayara ficam com as partes **sem defesa técnica**: o problema, a proposta, a demo ao vivo com as telas já preparadas, a tabela
 de "quando dá errado" e o encerramento. As notas desses slides estão em linguagem simples, e os números que a banca
 pode questionar ficam com a Laysa e o Felipe.
 
@@ -25,7 +25,7 @@ pode questionar ficam com a Laysa e o Felipe.
 |---|---|---|---|---|
 | Abertura, o problema (a Ana) e a proposta | **João** | 1 a 3 | 1 | 1:50 |
 | Por que ML/LLM e a IA (os cinco agentes) | **Laysa** | 4 e 5 | 1 e parte do 2 | 1:15 |
-| Demo (narração do vídeo) e quando dá errado | **Mayara** | 6 e 7 | 3 | 2:10 |
+| Demo ao vivo e quando dá errado | **Mayara** | 6 e 7 | 3 | 2:10 |
 | Arquitetura, decisões, produção, custos, ciclo de vida e monitoramento (MLOps) | **Felipe** | 8 a 13 | 2, 4 e 5 | 3:55 |
 | Resultados, modelos e erros | **Laysa** | 14 a 16 | 6 | 2:10 |
 | Encerramento e chamada para perguntas | **Mayara** | 17 | 8 | 0:30 |
@@ -190,22 +190,32 @@ mascarado**. O documento original nunca sai do servidor.
 
 ## 3. Demonstração
 
-**Quem:** Mayara. **Slides e tempo:** 6 (vídeo da demo) e 7 (quando dá errado). Cerca de 2 min 10 s.
+**Quem:** Mayara. **Slides e tempo:** 6 (demo ao vivo) e 7 (quando dá errado). Cerca de 2 min 10 s.
 
-**Para a Mayara:** o vídeo faz a demo; a fala só acompanha o que aparece na tela, um passo por frase (as notas do
-slide 6 seguem a ordem do vídeo). No slide 7, basta ler a tabela linha a linha com as palavras das notas. Não é
-preciso decorar os números do "Estudo técnico" abaixo: se a banca perguntar por eles, a Laysa (recusa e foto) ou o
-Felipe (modo sem LLM, produção) completam.
+**Não há vídeo.** A demo é ao vivo, no app em produção. Como uma resposta com documento leva cerca de 2 min, nada é
+enviado durante a fala: as telas ficam prontas antes da banca, e a Mayara só troca de aba e clica.
+
+**Preparar antes da banca (Felipe e Mayara, uns 15 min antes, no computador da apresentação):**
+1. Aba 1: abrir o app, "Usar sem conta", enviar o PDF fictício (`sentenca_verbas_rescisorias.pdf`) e esperar
+   "Análise concluída".
+2. Aba 2: mesmo caminho, e depois perguntar "O que a sentença decidiu sobre a multa do artigo 477?" e esperar a
+   resposta terminar.
+3. Não recarregar as abas (o visitante não guarda nada). Deixar o deck numa janela e o navegador em outra.
+
+**Para a Mayara:** a fala segue as notas do slide 6, uma frase por passo, com a indicação de qual aba mostrar. No
+slide 7, basta ler a tabela linha a linha com as palavras das notas. Não é preciso decorar os números do "Estudo
+técnico" abaixo: se a banca perguntar por eles, a Laysa (recusa e foto) ou o Felipe (modo sem LLM, produção)
+completam. Se o app não abrir, uma frase ("a rede não ajudou; o QR fica para depois") e segue para o slide 7.
 
 **Mensagem:** o fluxo principal funciona em produção, e os erros esperados têm caminho próprio.
 
 | Item do critério | Onde |
 |---|---|
-| Evidência de funcionamento | vídeo de ~90 s gravado em produção (Azure) e o QR para testar ao vivo |
+| Evidência de funcionamento | demo ao vivo no app em produção (Azure) e o QR para a banca testar |
 | Fluxo principal | PDF → resumo por pedido → pergunta → "De onde veio esta resposta" |
 | Funcionalidades | recusa de conselho, foto ruim, frase sem trecho, modo sem LLM (slide 7) |
 
-**O que falar (por cima do vídeo):** a Ana entra como visitante (nada fica guardado), envia a sentença fictícia, vê o
+**O que falar (mostrando as abas):** a Ana entra como visitante (nada fica guardado), envia a sentença fictícia, vê o
 que foi concedido e o que foi negado, pergunta sobre a multa do art. 477 e abre "De onde veio esta resposta": lei,
 súmula e o trecho do próprio documento.
 
@@ -226,13 +236,14 @@ pedido de 0,92 para 0,70.
 das regras, e as fases e os checklists são conteúdo fixo com fonte literal (`corpus/catalogo/`, aprovado pela
 Curadoria).
 
-**Por que vídeo e não ao vivo.** Com documento, uma resposta leva cerca de 2 min em produção. Ao vivo, isso come o
-tempo e depende da rede da sala. O vídeo é a demo; o QR fica para quem quiser testar.
+**Por que as abas prontas.** Com documento, uma resposta leva cerca de 2 min em produção; esperar ao vivo come
+metade do tempo da demo. O que se mostra é real e está no servidor; só a espera foi feita antes. Plano B, se o app
+não abrir: `apresentacao/demo/capturas.py` gera as telas da análise, da resposta, da origem, da recusa e da foto ruim
+(precisa da rede e do PDF fictício; rodar na véspera, se der).
 
 ### Perguntas prováveis
 
-- **"Isso está mesmo em produção?"** Sim: `https://lexai-cbl.eastus.cloudapp.azure.com`, pelo QR. O vídeo foi gravado
-  lá.
+- **"Isso está mesmo em produção?"** Sim: `https://lexai-cbl.eastus.cloudapp.azure.com`, pelo QR. A demo é nele.
 - **"E com documento real?"** Funciona igual; na banca usamos o fictício por privacidade.
 - **"Quanto demora?"** Cerca de 2 min com documento, porque cada frase passa pelo verificador na CPU. O cache
   semântico (PR #156) é o próximo passo para perguntas repetidas.
@@ -578,7 +589,7 @@ limitações.
 | 3 Proposta | João | 0:50 | 1:50 |
 | 4 Por que ML/LLM | Laysa | 0:40 | 2:30 |
 | 5 Os cinco agentes | Laysa | 0:35 | 3:05 |
-| 6 Demo (vídeo) | Mayara | 1:30 | 4:35 |
+| 6 Demo ao vivo | Mayara | 1:30 | 4:35 |
 | 7 Quando dá errado | Mayara | 0:40 | 5:15 |
 | 8 Arquitetura | Felipe | 0:40 | 5:55 |
 | 9 Decisões | Felipe | 0:30 | 6:25 |
@@ -609,15 +620,17 @@ defender.
 a linha entre informação e conselho (critério 1, "Estudo técnico"). Os três números do slide 3 (0 erro grave, 100% com
 fonte, 15/15 recusas) são a meta; se perguntarem como foram medidos, passe para a Laysa.
 
-**Mayara, o que ensaiar:** assistir ao vídeo da demo duas ou três vezes falando junto com ele (notas do slide 6), ler
+**Mayara, o que ensaiar:** passar a demo duas ou três vezes com as abas prontas, falando as frases das notas do
+slide 6 e trocando de aba no passo certo; ler
 a tabela do slide 7 com as palavras das notas e o encerramento (slide 17). Nas perguntas, responde as simples da demo
 (seção 3) e passa as técnicas para o Felipe ou a Laysa.
 
-**Ensaio:** como a Mayara entra no lugar do Davi, ensaiem pelo menos uma vez a sequência 5 → 6 → 7 → 8 com o vídeo
-rodando, para acertar o momento de soltar o vídeo e a passagem para o Felipe.
+**Ensaio:** como a Mayara entra no lugar do Davi, ensaiem pelo menos uma vez a sequência 5 → 6 → 7 → 8 com as abas
+prontas, para acertar a troca entre o deck e o navegador e a volta ao deck na passagem para o Felipe.
 
 **Checklist do dia (ter 15/12):**
 - [ ] Cedo: smoke no servidor (o deploy completo deixa a tag gravada em `.tag_atual`) e saldo do OpenRouter.
-- [ ] O PDF do deck num pendrive e o link do GitHub Pages; o vídeo dentro do deck.
+- [ ] O PDF do deck num pendrive e o link do GitHub Pages.
+- [ ] Uns 15 min antes: as duas abas da demo prontas no computador da apresentação (seção 3).
 - [ ] Testar o QR pelo celular, fora da rede da escola.
 - [ ] Depois da banca: **reativar o desligamento automático da VM** (cerca de US$ 4,60 por dia ligada).
