@@ -530,6 +530,20 @@ O custo é a latência: de 13 para 103 s por pergunta.
   Triagem em menos de 1 ms, sem busca nem LLM (implementado, desligado). MCP do DataJud: ferramenta da equipe para
   consultar processos no CNJ, fora do site; não entra no fluxo do usuário. Slide de reserva "Classificador do tipo da
   pergunta, glossário e MCP".
+- **"Como escolheram o classificador?"** Seis candidatos no MLflow, 226 perguntas (122 sobre o processo), validação
+  cruzada estratificada 5 × 3. **Venceu BGE-M3 + regressão logística**: F1 0,955, AUC 0,992, acurácia 0,951, recall
+  0,959, 0,1 ms por pergunta (reserva "Classificador de ML"). Os outros: TF-IDF + regressão logística 0,924, TF-IDF + SVM
+  0,919, híbrido + regressão logística 0,946, híbrido + XGBoost 0,918. A regra de palavras dá 0,922 sem limiar, mas não
+  alcança a precisão mínima de 0,95 e por isso nunca roteia. O modelo fica em JSON (1.024 pesos e limiar 0,51), sem pickle.
+- **Outros números da Laysa (só se perguntarem, com a ressalva):**
+  - **Afirmações sem apoio:** 53% com a LLM sozinha contra 14% com RAG + decisões, em 40 perguntas
+    (`avaliacao/scripts/notebook_05_comparacao_rag_llm_conclusoes.md`). Quem mediu foi o juiz Gemma 3 27B, o mesmo que
+    concordou com o advogado em 0 de 25, então use como direção, não como prova. A prova do deck é a frase a frase: 33/33
+    com fonte.
+  - **96 de 111:** respostas aprovadas pelo validador na v3.6. É o outro lado do slide 16: o advogado manteve só 3, porque
+    "aprovado pelo validador" não é "juridicamente certo".
+  - **Cerca de 30 s por pergunta** com os agentes e a Groq, medido na busca do lex_clt.ai. O smoke do Lexai em produção
+    levou 117 s com documento (slide 14).
 - **"Por que o classificador não está ligado?"** Entrou na véspera; ligar em produção sem medir no Lexai seria trocar uma
   medida por um palpite. Liga com uma variável (`LEXAI_ROTA_PROCESSO=1`) depois de rodar a avaliação com e sem ela.
 - **"Os resultados são estatisticamente significativos?"** Com 15 perguntas, não. A comparação mostra a direção; a
