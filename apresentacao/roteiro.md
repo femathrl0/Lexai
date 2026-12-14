@@ -408,14 +408,18 @@ estágios) com dados validados por Pandera. O ML Test Score subiu de 0,5 na sema
    - 4 dos 6 erros graves eram falso positivo: o evento da tela leva só 600 caracteres do trecho, e a checagem de
      números comparava contra esse corte (os "10 dias" do art. 477, § 6º, ficam depois dele).
    - Os outros 2 erros graves são reais: a frase cita artigo da CLT, mas a fonte marcada é uma decisão judicial.
-3. **Correção** com teste que falha antes (PR #167), deploy e **2ª execução** (tarde).
-4. **Resultado da 2ª execução:** _a preencher quando o `lexai_motor` terminar_.
+3. **Correção** dos dois com teste que falha antes (PR #167) e deploy.
+
+O resultado da execução depois da correção não entra no deck: não temos acesso a ele. Se a banca perguntar, a
+resposta está em "Perguntas prováveis" abaixo.
 
 A lição para falar: o portão com veto fez o que devia, que é não promover na dúvida. E o veto foi o que nos levou aos
 dois bugs.
 
 ### Perguntas prováveis
 
+- **"E depois da correção, qual motor ganhou?"** Não trazemos esse resultado: o que mostramos é a 1ª execução e os
+  dois bugs que ela revelou, corrigidos com teste (PR #167). O motor em uso continua o atual até o portão aprovar outro.
 - **"Por que o portão vetou os dois motores?"** Na 1ª execução havia bugs na medição (acima). Vetar é o comportamento
   certo: métrica ausente ou erro grave não deixa ninguém subir, e o motor em uso continua.
 - **"Vocês fazem A/B ou shadow?"** Não, e o slide diz isso. Não temos tráfego real para dividir. O portão compara os
@@ -513,7 +517,7 @@ O custo é a latência: de 13 para 103 s por pergunta.
   sustentada por decisão de outro processo e fonte obrigatória ausente. É um *proxy*, não a revisão jurídica.
 - **"E o erro grave? O critério do slide 3 é zero."** A tabela do slide 14 (semana 3, qwen3:8b no M4) mede recusa, fonte
   e frases sem fonte; o erro grave é medido pelo portão do `lexai_motor`. Em produção, com o Qwen3 32B, a 1ª execução de 10/12 achou 2 erros graves reais (citação de lei com fonte de decisão); os outros 4
-  eram defeito da medição, já corrigido. _Atualizar com a 2ª execução._
+  eram defeito da medição, já corrigido.
 - **"Se o advogado corrigiu 98, o sistema não funciona?"** O motor revisado é o v3.6. O número mostra que "aprovado pelo
   validador" não é "juridicamente certo", e por isso o advogado entrou na avaliação. O achado acionável é que 40 erros
   vêm da busca.

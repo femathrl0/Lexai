@@ -258,7 +258,7 @@ Origem: .github/workflows/ci.yml e integracao.yml; treino/portao_regressao.py; a
 <!--
 [8:15–9:00 · Felipe] Critério 5.
 O DAG lexai_motor avalia os dois motores de resposta nos dois conjuntos. O portão veta qualquer erro grave e depois compara fonte e NLI. Uma pessoa aprova vendo a tabela. Só então o alias "em-uso" muda no MLflow, e o smoke em produção confirma; se falhar, rollback.
-Rodamos esse ciclo em produção em 10/12. Na primeira execução o portão vetou os dois motores e manteve o atual, sem ninguém intervir. Os vetos nos levaram a dois bugs da medição: o v3.6 quebrava no Airflow e a checagem de números lia o trecho cortado. Corrigimos com teste e rodamos de novo. [RESULTADO DA 2ª EXECUÇÃO]
+Rodamos esse ciclo em produção em 10/12. Na primeira execução o portão vetou os dois motores e manteve o atual, sem ninguém intervir. Os vetos nos levaram a dois bugs da medição: o v3.6 quebrava no Airflow e a checagem de números lia o trecho cortado. Corrigimos os dois com um teste que falhava antes (PR #167).
 Com franqueza: não temos teste A/B nem shadow com tráfego real. O nosso "canário" é o smoke de uma pergunta real com rollback automático. Isso é nível 2 com elementos de 3.
 Siga direto para o próximo slide (ainda é você): "E como sabemos quando o modelo piora?"
 Origem: orquestracao/dags/lexai_motor.py; docs/decisoes/0017.
