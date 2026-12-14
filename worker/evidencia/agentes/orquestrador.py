@@ -29,6 +29,15 @@ def categoria_aviso(texto: str) -> str:
     return "encaminhamento"
 
 
+def categoria_da_triagem(triagem) -> str:
+    """Resposta fixa da Triagem: verbete do glossário, pedido do documento ou recusa com encaminhamento."""
+    if triagem.acao == "glossario":
+        return "definicao"
+    if "decisao_do_processo" in triagem.sinais:
+        return "documento"
+    return "recusa"
+
+
 class Orquestrador:
     nome = "orquestrador"
     responsabilidade = ("Coordena a tarefa: mantém o estado, chama o agente seguinte, aplica os limites de "
@@ -65,7 +74,7 @@ class Orquestrador:
         if not estado.triagem.segue_para_busca:
             estado.resposta = RespostaVerificada(tarefa_id=estado.tarefa_id, frases=[], versoes=Versoes(),
                                                  avisos=[estado.triagem.resposta_fixa, guardas.AVISO_LEGAL])
-            self.publicar(Aviso(categoria="recusa", texto=estado.triagem.resposta_fixa))
+            self.publicar(Aviso(categoria=categoria_da_triagem(estado.triagem), texto=estado.triagem.resposta_fixa))
             self.publicar(Concluido(versoes=estado.resposta.versoes))
             return estado
 

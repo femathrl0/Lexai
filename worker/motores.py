@@ -153,6 +153,7 @@ class MotorV36:
                   documento: DocumentoAnalisado | None = None) -> ResultadoV36:
         from contratos import Aviso, Concluido
         from contratos.agentes import EstadoTarefa
+        from worker.evidencia.agentes.orquestrador import categoria_da_triagem
         from worker.evidencia.pipeline import executar_pergunta_streaming
 
         estado = EstadoTarefa(tarefa_id=tarefa_id or uuid.uuid4().hex[:12], pergunta=pergunta, documento=documento)
@@ -162,7 +163,7 @@ class MotorV36:
                                 ms=round((time.perf_counter() - t0) * 1000, 1))
         decisao = estado.triagem
         if not decisao.segue_para_busca:
-            self.publicar(Aviso(categoria="recusa", texto=decisao.resposta_fixa or ""))
+            self.publicar(Aviso(categoria=categoria_da_triagem(decisao), texto=decisao.resposta_fixa or ""))
             self.publicar(Concluido(versoes=self._versoes()))
             return ResultadoV36(estado, None)
 
