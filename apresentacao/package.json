@@ -5,7 +5,7 @@
   "scripts": {
     "build:html": "marp slides.md --no-stdin --theme tema.css --html -o dist/index.html",
     "build:pdf": "marp slides.md --no-stdin --theme tema.css --html --pdf --allow-local-files -o dist/lexai-apresentacao.pdf",
-    "copiar": "node -e \"const fs=require('fs');for(const d of ['img','demo'])if(fs.existsSync(d))fs.cpSync(d,'dist/'+d,{recursive:true,filter:s=>!s.endsWith('.py')})\"",
+    "copiar": "node -e \"const fs=require('fs');for(const d of ['img','demo'])if(fs.existsSync(d))fs.cpSync(d,'dist/'+d,{recursive:true,filter:s=>!s.endsWith('.py')&&!s.includes('bruto')&&!s.includes('__pycache__')})\"",
     "build": "npm run build:html && npm run build:pdf && npm run copiar",
     "ver": "marp slides.md --no-stdin --theme tema.css --html --server"
   },

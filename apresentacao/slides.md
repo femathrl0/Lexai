@@ -45,7 +45,7 @@ A Ana recebeu este trecho. "Parcialmente procedente" quer dizer que ganhou uma p
 A pergunta essencial: como a IA ajuda o trabalhador a entender o processo, a fase e os próximos passos, sem substituir a orientação jurídica.
 Escopo: Justiça do Trabalho, TRT-10 como piloto. Fora: prever quem ganha, redigir peças, aconselhar sobre o caso.
 O trecho é do documento fictício da demo (avaliacao/multimodal/documentos/sentenca_verbas_rescisorias.txt).
-Passagem: "A Laysa explica o que o Lexai propõe e como medimos se ele funciona."
+Siga direto para o próximo slide (ainda é você): "O que o Lexai propõe é isto."
 Origem: docs/relatorio-final.md, seção 2.
 -->
 
@@ -64,10 +64,11 @@ Origem: docs/relatorio-final.md, seção 2.
 | "Cabe recurso ordinário em 8 dias (art. 895 da CLT)." | "Vale a pena recorrer." |
 
 <!--
-[1:00–1:50 · Laysa] Critério 1 (sucesso).
-A proposta: ler o documento (PDF ou foto) e explicar em linguagem simples o que decidiu, em que fase está e o que costuma vir depois. Cada frase mostra o trecho da lei, da súmula ou do documento.
-A linha é: a frase continua verdadeira para qualquer trabalhador na mesma situação? Então é informação. Se depende dos fatos dele, é conselho, e o Lexai encaminha a advogado, Defensoria ou sindicato.
-Critérios de sucesso: zero erro grave, toda frase com fonte, recusa correta de conselho. A compreensão de quem usa seria medida por um teste com pessoas (SUS ≥ 68); ele está planejado, não foi feito. Isso nos deixa no nível 2 neste ponto.
+[1:00–1:50 · João] Critério 1 (sucesso).
+A proposta: o Lexai lê o documento (PDF ou foto) e explica em linguagem simples o que foi decidido, em que fase o processo está e o que costuma vir depois. Cada frase mostra de onde veio: a lei, a súmula ou o próprio documento.
+A linha que não cruzamos está na tabela: informação vale para qualquer trabalhador na mesma situação; conselho depende do caso da pessoa. Conselho o Lexai recusa e encaminha a advogado, Defensoria ou sindicato.
+Como medimos o sucesso: nenhum erro grave, toda frase com fonte e todos os pedidos de conselho recusados. Ainda falta um teste com pessoas para medir se elas entendem melhor; ele está planejado, não foi feito.
+Passagem: "A Laysa explica por que uma LLM sozinha não resolve isso e como montamos a IA."
 Origem: relatorio-final.md, seções 2 e 10; 15/15 vem da comparação da semana 3.
 -->
 
@@ -81,7 +82,6 @@ Origem: relatorio-final.md, seções 2 e 10; 15/15 vem da comparação da semana
 [1:50–2:30 · Laysa] Critério 1 (por que ML/LLM).
 Este é o nosso baseline: a mesma LLM sem nada em volta. Ela respondeu 4 das perguntas que deviam ser recusadas (11/15) e nenhuma das 117 frases trouxe fonte.
 Com a busca, o reranker e o verificador: 15/15 recusas e todas as frases com o trecho citado. O custo é tempo: de 13 para 103 s por pergunta no M4.
-Onde NÃO usamos LLM: o que tem resposta certa (tipo de documento, fase, resultado de cada pedido, se a pergunta pede conselho) é decidido por regras e modelos medidos.
 Origem: avaliacao/configuracoes/relatorio_semana3.md (qwen3:8b, 15 perguntas); números em apresentacao/graficos.py.
 -->
 
@@ -96,8 +96,31 @@ Origem: avaliacao/configuracoes/relatorio_semana3.md (qwen3:8b, 15 perguntas); n
 A Triagem mascara dados pessoais e recusa pedido de conselho antes de qualquer LLM. A Pesquisa busca lei, súmulas e o documento da pessoa.
 A Análise escreve cada frase presa a um trecho; a Comunicação simplifica; a Validação confere cada frase com NLI.
 Frase sem sustentação volta uma vez para reescrita; se nenhuma tiver fonte, nova busca uma vez. O streaming é por frase: o usuário nunca vê uma frase que o verificador não leu.
-Passagem: "Agora o Davi mostra isso funcionando, em produção."
+Siga direto para o próximo slide (ainda é você): "E onde exatamente entra a IA em cada passo."
 Origem: docs/decisoes/0002-orquestracao-multiagente.md.
+-->
+
+---
+
+# Onde usamos IA, e por quê
+
+| Tarefa | Como | Por quê | Medida |
+|---|---|---|---|
+| Recusar pedido de conselho | regras | não depende de a LLM obedecer | F1 1,000 (35 casos reais) |
+| Tipo, fase e resultado do pedido | regras | venceram os modelos treinados | F1 0,942 e 0,982 |
+| Aceitar ou recusar a foto | checagem de imagem + OCR | recusar antes de ler errado | P = R 1,00 · CER 0,024 |
+| Achar a lei e a súmula | ML: BGE-M3 + reranker | acha pelo sentido, não só pela palavra | nDCG@5 0,956 |
+| Conferir cada frase | ML: NLI mDeBERTa | mede sustentação, não semelhança | P = R 0,912 |
+| Redigir a explicação | LLM: Qwen3 | a única tarefa sem resposta certa | 33/33 frases com fonte |
+
+<!--
+[3:05–3:55 · Laysa] Critério 2 (papel de ML e LLM) e 6.
+A regra do projeto: o que tem resposta certa é decidido por regra ou modelo medido; a LLM só redige. Cada linha tem a medida que justifica a escolha.
+Conselho: regras, antes de qualquer LLM; não custa token e não depende de o modelo obedecer. Tipo, fase e resultado: regras, porque venceram os treinados sem aumentar o erro grave (slide 15).
+Busca: o BGE-M3 transforma pergunta e trecho em vetores e acha pelo sentido; o reranker lê os dois juntos e reordena. Verificação: o NLI diz se o trecho sustenta a frase, não se é parecido.
+A LLM entra só na redação, e só com texto mascarado. O preço é a latência: cada frase passa pelo verificador.
+Passagem: "A Mayara mostra isso funcionando, em produção."
+Origem: treino/relatorios/final.md; avaliacao/resultados/metricas_finais_ia.md (33/33 com qwen3:8b no M4; em produção, o Qwen3 32B por API); relatorio-final.md §7 (foto).
 -->
 
 ---
@@ -121,9 +144,15 @@ Origem: docs/decisoes/0002-orquestracao-multiagente.md.
 </div>
 
 <!--
-[3:05–4:35 · Davi] Critério 3. Vídeo de cerca de 90 s gravado em produção (Azure); se der tempo e a rede ajudar, mostrar ao vivo pelo QR.
-Narração: a Ana envia o documento como visitante, nada fica guardado. O resumo diz o que foi concedido e o que foi negado, com o trecho do dispositivo.
-Ela pergunta sobre a multa do art. 477; cada frase da resposta tem o trecho. Em "De onde veio esta resposta" aparecem a lei, a súmula e o trecho do próprio documento.
+[3:55–5:25 · Mayara] Critério 3. Demo ao vivo no app em produção (Azure). Sem vídeo.
+Antes da banca, deixe duas abas prontas (roteiro, seção 3): na aba 1 o PDF fictício já analisado; na aba 2 a pergunta da multa do art. 477 já respondida.
+Fala, uma frase por passo:
+1. (aba 1) "Este é o Lexai no ar. A Ana entrou como visitante, então nada fica guardado, e enviou a sentença."
+2. "O resumo mostra, pedido a pedido, o que foi concedido e o que foi negado, com o trecho da sentença."
+3. (aba 2) "Ela perguntou sobre a multa do artigo 477. Cada frase da resposta tem a fonte. A resposta leva cerca de 2 minutos, porque cada frase passa pelo verificador; por isso já deixamos esta pronta."
+4. (clique em "De onde veio esta resposta") "Aqui aparecem a lei, a súmula e o trecho do próprio documento."
+5. "Quem quiser testar, o QR abre o app."
+Se o app não abrir: "A rede não ajudou; o QR fica para depois." e siga para o próximo slide.
 Documento fictício: avaliacao/multimodal/documentos/.
 -->
 
@@ -139,11 +168,14 @@ Documento fictício: avaliacao/multimodal/documentos/.
 | LLM fora do ar | resultado por pedido, fases e checklists seguem (regras) |
 
 <!--
-[4:35–5:15 · Davi] Critério 3.
-Os erros esperados têm caminho próprio. Pedido de conselho é barrado pela Triagem por regras (F1 1,000 nos 35 casos reais), antes de qualquer LLM.
-Foto ruim: a checagem de nitidez, contraste, inclinação e corte recusou as ruins com precisão e recall de 1,00 no conjunto sintético.
-O resultado de cada pedido vem das regras, e o catálogo de fases e os checklists são conteúdo fixo com fonte literal: com LEXAI_SEM_LLM=1 o documento é analisado sem a explicação da LLM (worker/pipelines.py).
+[5:25–6:05 · Mayara] Critério 3.
+E quando algo dá errado? Cada caso tem um caminho próprio; é só ler a tabela, linha a linha.
+Se a pessoa pede conselho, como "vale a pena recorrer?", o Lexai recusa e indica onde buscar orientação, sem nem chamar a LLM.
+Se a foto está desfocada ou cortada, ele diz o motivo e pede outra.
+Frase que não tem um trecho que a sustente não aparece na tela.
+E se a LLM sair do ar, o resultado de cada pedido, as fases e os checklists continuam funcionando, porque vêm de regras.
 Passagem: "O Felipe mostra como isso é construído e operado."
+Se perguntarem os números (F1 1,000 da recusa nos 35 casos reais; precisão e recall de 1,00 na foto ruim; LEXAI_SEM_LLM=1), passe para a Laysa ou o Felipe.
 Origem: relatorio-final.md, seções 5, 7 e 9.
 -->
 
@@ -154,7 +186,7 @@ Origem: relatorio-final.md, seções 5, 7 e 9.
 ![w:1168](img/arquitetura.svg)
 
 <!--
-[5:15–5:55 · Felipe] Critério 2.
+[6:05–6:40 · Felipe] Critério 2.
 O app fala com um backend que não carrega nenhuma biblioteca de ML (há um teste no CI que garante isso). O trabalho pesado vai por fila Redis para o worker, o único processo com modelos.
 Verde é ML: leitura e OCR, regras de tipo e fase, busca BGE-M3 com reranker, verificador NLI. Vermelho é LLM: só a redação, por API, e só com texto já mascarado.
 Postgres com pgvector guarda o corpus, as tarefas e os resultados. MLflow, Airflow e GitHub Actions operam o ciclo de vida.
@@ -163,71 +195,58 @@ Origem: relatorio-final.md, seção 3; infra/docker-compose.prod.yml.
 
 ---
 
-# Decisões: o que escolhemos e o que deixamos
-
-| Escolha | Alternativa descartada | Por quê |
-|---|---|---|
-| Orquestrador próprio | LangGraph, CrewAI | garantir término e verificador no fim |
-| Um índice (lei + súmulas) | dois índices | metade das versões e regressões |
-| Regras medidas primeiro | BERTimbau em tudo | regras empataram ou venceram |
-| LLM por API | LLM na CPU do servidor | minutos por pergunta |
-| Airflow | cron, Actions | histórico e retentativa por tarefa |
-| Portão com veto por erro grave | média das métricas | erro grave não se compensa |
-
-<!--
-[5:55–6:25 · Felipe] Critério 2.
-Cada linha tem um registro de decisão no repositório, com contexto e alternativa.
-Destaque: o portão escolhe o motor por veto. Um motor com um erro grave perde, mesmo que seja melhor em todo o resto, porque erro grave é o que este produto não pode cometer.
-E o juiz LLM ficou fora dos portões: com 25 casos todos reprovados, calibrá-lo seria ajustar ao gabarito (decisão 0020).
-Origem: docs/decisoes/0001, 0002, 0004, 0014, 0017, 0019.
--->
-
----
-
-# Produção: do PR ao servidor com smoke e rollback
+# Produção e custo: do PR ao servidor, US$ 0,0005 por pergunta
 
 <div class="colunas">
 <div>
 
 - **8 contêineres** numa VM Azure
-- **CI** em todo PR: lint, contratos, isolamento, testes, DAGs, frontend
-- **Imagens** no GHCR por commit
-- **Deploy**: backup → pull → up → /ready → smoke → rollback
+- **Imagens** no GHCR a cada merge
+- **Deploy**: backup → up → /ready → smoke → rollback
 
 </div>
 <div>
 
-![w:600](img/cap-ci.png)
+| Item | Custo |
+|---|---|
+| LLM por pergunta (Qwen3 32B) | US$ 0,0005 |
+| VM Azure (4 vCPU, 16 GB) | US$ 140/mês |
+| GPU própria (A100) | US$ 2.681/mês |
 
 </div>
 </div>
 
 <!--
-[6:25–7:00 · Felipe] Critério 4.
-Tudo roda em Docker Compose numa VM da Azure: Caddy (HTTPS e o frontend), backend, worker, Postgres, Redis, armazenamento S3, MLflow e Airflow.
-Cada PR passa pela CI; cada merge gera as imagens com a tag do commit. O deploy faz backup, sobe a versão nova, espera o /ready, faz uma pergunta real (smoke) e volta à versão anterior se falhar.
-Online: perguntas e documentos pela fila, com prioridade para perguntas. Batch: ingestão do corpus e avaliações, no Airflow.
-Origem: infra/scripts/deploy.sh; .github/workflows/.
+[6:40–7:30 · Felipe] Critério 4.
+Tudo roda em Docker Compose numa VM da Azure: Caddy, backend, worker, Postgres, Redis, armazenamento S3, MLflow e Airflow. Cada merge gera as imagens com a tag do commit; o deploy faz backup, sobe a versão nova, espera o /ready, faz uma pergunta real e volta à versão anterior se falhar.
+Custo: medimos os tokens nos traces do MLflow (cerca de 4.200 de entrada e 400 de saída): menos de um décimo de centavo de dólar por pergunta. Uma GPU própria só compensaria acima de 5,8 milhões de perguntas por mês.
+Compramos a geração de texto; construímos busca, verificação e recusa, que é o que dá a fonte de cada frase.
+Origem: infra/scripts/deploy.sh; apresentacao/custos.md (preços de 10/12).
 -->
 
 ---
 
-# Custo: US$ 0,0005 por pergunta; o caro é a VM
+# Como testamos: 1.120 testes e portões em todo PR
 
-| Item | Custo |
+<div class="destaque">
+<div><b>1.120</b><span>testes (600 do sistema, 520 do motor v3.6)</span></div>
+<div><b>0</b><span>chamadas à LLM no CI: dublês e respostas gravadas</span></div>
+</div>
+
+| Portão no CI | Fica vermelho se... |
 |---|---|
-| LLM por pergunta (Qwen3 32B, tokens medidos) | US$ 0,0005 |
-| VM Azure D4as_v4 (4 vCPU, 16 GB) | US$ 140/mês |
-| GPU própria para o LLM (A100) | US$ 2.681/mês |
-
-**Compramos** a geração de texto. **Construímos** busca, verificação e recusa: o que dá a fonte de cada frase.
+| Teste congelado | o conjunto de teste mudar |
+| Regressão de modelo | a métrica piorar ou o erro grave subir |
+| Fidelidade | uma checagem de erro grave ficar cega |
+| Privacidade (Postgres) | alguém ler o documento de outro |
+| Contratos e Pandera | agente ou dado mudar de formato |
+| Backend sem ML | o backend importar biblioteca de ML |
 
 <!--
-[7:00–7:45 · Felipe] Critério 4.
-Medimos os tokens reais das perguntas em produção nos traces do MLflow: cerca de 4.200 de entrada e 400 de saída. Ao preço do OpenRouter, menos de um décimo de centavo de dólar.
-Hospedar o LLM numa GPU só compensaria acima de uns 5,8 milhões de perguntas por mês. Um modelo comprado maior (Claude Sonnet) custaria cerca de 28 vezes mais por pergunta e não muda o que o verificador exige.
-O que nenhum serviço pronto entrega é a fonte de cada frase sobre o documento da pessoa; isso nós construímos, com modelos abertos na CPU.
-Origem: apresentacao/custos.md (preços de 10/12, API da Azure e do OpenRouter).
+[7:30–8:15 · Felipe] Testes de software e de modelo (critérios 4 e 6).
+São três camadas. Unitários: 600 testes do sistema atual, com dublês da LLM, então o CI não depende de rede nem de GPU. Portões de ML: leem os relatórios gravados; a regressão compara cada modelo com a linha de base, e o erro grave não tem tolerância. Fidelidade: os casos que o advogado reprovou, com a resposta ruim e a corrigida; o CI fica vermelho se a checagem deixar de pegar a ruim, ou seja, testamos o próprio avaliador.
+O teste congelado confere o hash do conjunto de teste: ele mede, nunca ajusta. Integração com Postgres e Redis de verdade roda toda noite e em cada merge.
+Origem: .github/workflows/ci.yml e integracao.yml; treino/portao_regressao.py; avaliacao/portao_fidelidade.py; contagem por pytest --collect-only em 14/12.
 -->
 
 ---
@@ -237,11 +256,11 @@ Origem: apresentacao/custos.md (preços de 10/12, API da Azure e do OpenRouter).
 ![w:1168](img/ciclo-mlops.svg)
 
 <!--
-[7:45–8:30 · Felipe] Critério 5.
+[8:15–9:00 · Felipe] Critério 5.
 O DAG lexai_motor avalia os dois motores de resposta nos dois conjuntos. O portão veta qualquer erro grave e depois compara fonte e NLI. Uma pessoa aprova vendo a tabela. Só então o alias "em-uso" muda no MLflow, e o smoke em produção confirma; se falhar, rollback.
-Disparamos esse ciclo em produção em 10/12 (captura do Airflow na reserva, se a banca pedir).
+Rodamos esse ciclo em produção em 10/12. Na primeira execução o portão vetou os dois motores e manteve o atual, sem ninguém intervir. Os vetos nos levaram a dois bugs da medição: o v3.6 quebrava no Airflow e a checagem de números lia o trecho cortado. Corrigimos os dois com um teste que falhava antes (PR #167).
 Com franqueza: não temos teste A/B nem shadow com tráfego real. O nosso "canário" é o smoke de uma pergunta real com rollback automático. Isso é nível 2 com elementos de 3.
-Passagem: "A Laysa mostra como sabemos quando o modelo piora e o que os números dizem."
+Siga direto para o próximo slide (ainda é você): "E como sabemos quando o modelo piora?"
 Origem: orquestracao/dags/lexai_motor.py; docs/decisoes/0017.
 -->
 
@@ -255,17 +274,18 @@ Origem: orquestracao/dags/lexai_motor.py; docs/decisoes/0017.
 - **Alerta** gera lote para anotar
 
 <!--
-[8:30–9:10 · Laysa] Critério 5.
+[9:00–9:35 · Felipe] Critério 5.
 O DAG lexai_monitoramento roda todo dia: compara as perguntas recentes com a referência (Evidently) e confere a idade dos modelos e do corpus.
-Cada resposta vira um trace no MLflow com o tempo de cada agente e os tokens; é de lá que veio o custo por pergunta mostrado pelo Felipe.
+Cada resposta vira um trace no MLflow com o tempo de cada agente e os tokens; é de lá que veio o custo por pergunta do slide de custos.
 Os logs são JSON e nunca guardam o texto do documento ou da pergunta (LGPD).
 Lacuna para o nível 3: não temos painel de operação nem alerta por e-mail; escolhemos não subir Prometheus e Grafana (decisão 0018).
+Passagem: "A Laysa mostra o que os números dizem, inclusive onde erramos."
 Origem: orquestracao/dags/lexai_monitoramento.py; docs/decisoes/0018-mlflow-como-centro.md.
 -->
 
 ---
 
-# Resultado: 0 erro grave e toda frase com fonte
+# Resultado: toda frase com fonte e todas as recusas certas
 
 | Configuração | Recusa | Fonte esperada | Frases sem fonte | s/pergunta |
 |---|---|---|---|---|
@@ -275,51 +295,61 @@ Origem: orquestracao/dags/lexai_monitoramento.py; docs/decisoes/0018-mlflow-como
 | **Sistema completo** | **15/15** | **9/11** | **0 de 33** | **103** |
 
 <!--
-[9:10–9:45 · Laysa] Critério 6.
-Contra o baseline, o sistema completo zera as frases sem fonte e acerta todas as recusas. O preço é latência: 103 s por pergunta no M4 com o qwen3:8b; em produção, com o Qwen3 32B por API, o smoke de uma pergunta levou 117 s em 10/12.
+[9:35–10:10 · Laysa] Critério 6.
+Contra o baseline, o sistema completo zera as frases sem fonte e acerta todas as recusas. As métricas: recusa correta (as 4 armadilhas recusadas e as 11 informativas respondidas), fonte esperada (a norma do gabarito entre as citadas) e frases sem fonte. A legibilidade ficou em Flesch 61,4. O preço é latência: 103 s por pergunta no M4 com o qwen3:8b; em produção, com o Qwen3 32B por API, o smoke de uma pergunta levou 117 s em 10/12.
 Ressalva honesta: são 15 perguntas; uma diferença de um caso não é significativa. O reranker perdeu uma fonte esperada (10 para 9); os critérios para mantê-lo estão na decisão 0016.
 Origem: relatorio-final.md, seção 6 (avaliacao/configuracoes/relatorio_semana3.md).
 -->
 
 ---
 
-# Modelos: as regras venceram os treinados
+<!-- _class: densa -->
 
-![w:1000](img/modelos.svg)
+# Modelos: a métrica e o erro grave de cada um
 
-<div class="destaque">
-<div><b>0,956</b><span>nDCG@5 da busca de leis (teste)</span></div>
-<div><b>0,912</b><span>precisão e recall do verificador NLI</span></div>
-</div>
+| Tarefa | Em uso | Métrica | Erro grave | Candidato |
+|---|---|---|---|---|
+| Tipo e fase | regras | F1 0,942 | 10 fases trocadas | TF-IDF 0,951 (14) · LoRA 0,898 (33) |
+| Resultado do pedido | regras | F1 0,982 | 1 troca | — |
+| Pedido de conselho | regras | F1 1,000 | 0 | TF-IDF 0,555 |
+| Campos (nº, relator, data) | regex | acerto 0,82 a 0,985 | inventado ≤ 3,5% | — |
+| Busca de leis | BGE-M3 + reranker | nDCG@5 0,956 | — | sem reranker 0,826 |
+| Súmulas | BGE-M3 + reranker | MRR@10 0,86 | — | — |
+| Verificador | NLI mDeBERTa | P = R 0,912 | 6 liberadas | — |
 
 <!--
-[9:45–10:30 · Laysa] Critério 6.
-Regra de promoção: um modelo treinado só entra se vencer o baseline por 2 pontos sem aumentar o erro grave.
-No tipo de documento, o TF-IDF teve F1 maior (0,951) mas trocou mais fases (14 contra 10), e trocar a fase é erro grave. O BERTimbau com LoRA ficou atrás nos dois (0,898; 33 fases trocadas). Ficaram as regras.
-Na intenção, as regras acertaram os 35 casos reais (F1 1,000) contra 0,555 do TF-IDF.
-Busca: nDCG@5 de 0,956 no teste. Verificador NLI mDeBERTa: 0,912 nos 105 pares-ouro.
-Origem: treino/relatorios/final.md, benchmark_rerankers.md, benchmark_nli.md.
+[10:10–10:55 · Laysa] Critério 6.
+Regra de promoção (decisão 0004): um modelo treinado só entra se vencer o baseline por 2 pontos sem aumentar o erro grave, num teste congelado (70/15/15 por hash do processo).
+Leia a coluna de erro grave: no tipo, o TF-IDF teve F1 maior, mas trocou 14 fases contra 10; trocar a fase é erro grave, ficaram as regras. O BERTimbau com LoRA perdeu nos dois.
+Pedido de conselho: 1,000 nos 35 casos reais; no rascunho de 140 casos, 0,908 com 1 erro grave.
+Campos: acerto de 0,985 no número do processo, 0,966 no relator e 0,820 na data; inventado 0,7%, 2,1% e 3,5%.
+Busca: nDCG@5 mede se os trechos certos estão no topo dos 5 primeiros; 0,956 no teste (Recall@3 1,00), e o reranker subiu de 0,826 (híbrido sem ele). Súmulas: MRR@10 0,86, Hit@3 0,875. NLI: 0,912 nos 105 pares-ouro.
+Origem: treino/relatorios/final.md, intencao.json, benchmark_rerankers.md, benchmark_nli.md; avaliacao/resultados/metricas_finais_ia.md.
 -->
 
 ---
 
-# Onde erramos: a busca não trouxe a fonte certa
+# Onde erramos, e quem pode julgar a resposta
 
 <div class="destaque">
 <div><b>3 de 111</b><span>mantidas sem correção pelo advogado</span></div>
 <div><b class="alerta">40</b><span>em que a fonte certa não chegou ao modelo</span></div>
 </div>
 
-- Verificado **não** é juridicamente certo
-- Sem teste com pessoas; rótulos prata
+| Avaliador | Concorda com o advogado? |
+|---|---|
+| Juiz LLM (27B) | 0 de 25 |
+| Regras (checagens de erro grave) | 10 de 25 |
+| NLI (frase × trecho) | 0,912 nos 105 pares-ouro |
 
 <!--
-[10:30–11:20 · Laysa] Critério 6 (análise de erros) e 8.
-Um advogado revisou às cegas 111 respostas do motor A: manteve 3 sem alteração, corrigiu 98 e em 9 as fontes não permitiam responder. "Corrigida" ainda mistura erro jurídico e ajuste de redação; 98 é o limite superior.
-O achado principal: em 40 das 111, a norma que resolve a pergunta não chegou ao modelo. O erro está na busca, não na redação; treinar a LLM não resolve isso. As 41 perguntas viraram a lista para melhorar a busca.
-Limitações: o verificador confere se a frase é fiel ao trecho, não se o trecho ainda vale; rótulos prata sem dupla anotação; teste com pessoas e comparação OCR × VLM cortados (decisão 0015).
+[10:55–11:50 · Laysa] Critério 6 (análise de erros) e 8.
+Um advogado revisou às cegas 111 respostas do motor A: manteve 3 sem alteração, corrigiu 98 e em 9 as fontes não permitiam responder. "Corrigida" mistura erro jurídico e redação; 98 é o limite superior.
+O achado principal: em 40 das 111, a norma que resolve a pergunta não chegou ao modelo. O erro está na busca, não na redação.
+E quem avalia o avaliador? Medimos cada um contra o advogado. Um juiz LLM aprovou 25 respostas que o advogado reprovou: concordância zero. Por isso nenhum LLM decide portão (decisão 0020). As regras pegam 10 de 25 e são reprodutíveis; o NLI acerta 0,912.
+Limitações: o verificador confere se a frase é fiel ao trecho, não se o trecho ainda vale; rótulos prata; sem teste com pessoas.
 Passagem: "A Mayara fecha."
-Origem: relatorio-final.md, seções 6 e 11 (#143).
+Origem: relatorio-final.md, seções 6 e 11 (#143); docs/decisoes/0020-juiz-llm-nao-e-portao.md.
 -->
 
 ---
@@ -335,10 +365,107 @@ Origem: relatorio-final.md, seções 6 e 11 (#143).
 Obrigado. Perguntas?
 
 <!--
-[11:20–11:50 · Mayara] Critério 8.
+[11:50–12:20 · Mayara] Critério 8.
 O que aprendemos: o valor não veio de um modelo maior, veio de medir. A LLM sozinha falhava exatamente onde o trabalhador mais precisa; o que fez diferença foi a busca, o verificador e as regras que sabem recusar.
 Próximos passos: melhorar a busca nas 41 perguntas da lista do RAG, o teste com pessoas e o fine-tuning nos 67 exemplos corrigidos pelo advogado.
 Obrigado; o app está no QR.
+-->
+
+---
+
+<!-- _class: reserva -->
+
+# Testes por área
+
+| Área | Testes | O que garantem |
+|---|---|---|
+| worker | 155 | leitura e foto, filas, verificador, streaming só de frase verificada |
+| treino | 95 | classificadores, métricas, deriva, portão de regressão |
+| avaliação | 82 | métricas, checagens do advogado, portões de motores e fidelidade |
+| backend | 65 | API, sessão, privacidade, SSE com Postgres, sem ML |
+| modelos e agentes | 99 | registro e promoção no MLflow, agentes com dublê da LLM |
+| contratos, DAGs, infra, integração, deck | 104 | formatos entre serviços, DAGs, compose, Postgres real, slides |
+| motor v3.6 (legado) | 520 | busca, chunking e avaliação do motor A |
+
+<!--
+Total 1.120 (pytest --collect-only em 14/12); o "sistema atual" são 600, o resto é o motor v3.6, que segue no portão dos motores.
+No CI de PR rodam os testes sem serviços externos, com cobertura; os de integração (fila real do RQ, migrações com pgvector) rodam toda noite e em cada merge (integracao.yml).
+-->
+
+---
+
+<!-- _class: reserva -->
+
+# Como escolhemos a LLM (decisão 0016)
+
+| Ordem | Critério | Tipo |
+|---|---|---|
+| 1 | 0 erro grave na configuração completa | eliminatório |
+| 2 | recusa correta (no máximo 1 erro em 15) | eliminatório |
+| 3 | no máximo 1 falha operacional em 15 | eliminatório |
+| 4 | fonte esperada citada | desempate |
+| 5 | tempo por pergunta e memória | desempate |
+| 6 | legibilidade (Flesch PT) | desempate |
+
+<!--
+qwen3:8b no M4: 0 erro grave, 15/15 recusas, 9/11 fontes esperadas, 102,6 s, Flesch 61,4. O gemma3:4b caiu no critério 3: cerca de 4,4 tokens/s com saída estruturada, estourou os 300 s com RAG.
+Em produção, o Qwen3 32B por API (decisão 0019): na CPU da VM, uma pergunta levaria minutos.
+Por que não média de métricas nem juiz LLM: a média esconde o erro grave, e o juiz não tem rótulo de referência (0/25, decisão 0020).
+Origem: docs/decisoes/0016-criterios-reranker-e-llm.md; avaliacao/configuracoes/relatorio_semana3.md.
+-->
+
+---
+
+<!-- _class: reserva -->
+
+# Classificadores: regras × TF-IDF × BERTimbau + LoRA
+
+![w:1000](img/modelos.svg)
+
+<!--
+Tipo de documento no teste congelado: regras F1 0,942 com 10 fases trocadas; TF-IDF + LR 0,951 com 14; BERTimbau + LoRA 0,898 com 33 (3 épocas, 256 tokens: 0,882 e 63).
+Intenção nos 35 casos reais: regras 1,000, TF-IDF 0,555.
+Origem: treino/relatorios/final.md, lora_tipo.md.
+-->
+
+---
+
+<!-- _class: reserva -->
+
+# Perguntas sobre métricas e testes
+
+| Pergunta | Resposta curta |
+|---|---|
+| Por que F1 macro? | a classe pequena não some na média |
+| Por que nDCG@5? | a fonte certa tem de estar no topo, não só aparecer |
+| Como testam a LLM? | contra o advogado, com regras e NLI; juiz LLM não decide |
+| Os números são significativos? | 15 perguntas, não; a revisão de 111 dá volume |
+| E se o teste vazar para o treino? | hash congelado no CI; o teste só mede |
+
+<!--
+Detalhe de cada resposta no roteiro, seção "Métricas, testes e IA".
+-->
+
+---
+
+<!-- _class: reserva -->
+
+# Decisões: o que escolhemos e o que deixamos
+
+| Escolha | Alternativa descartada | Por quê |
+|---|---|---|
+| Orquestrador próprio | LangGraph, CrewAI | garantir término e verificador no fim |
+| Um índice (lei + súmulas) | dois índices | metade das versões e regressões |
+| Regras medidas primeiro | BERTimbau em tudo | regras empataram ou venceram |
+| LLM por API | LLM na CPU do servidor | minutos por pergunta |
+| Airflow | cron, Actions | histórico e retentativa por tarefa |
+| Portão com veto por erro grave | média das métricas | erro grave não se compensa |
+
+<!--
+Cada linha tem um registro de decisão no repositório, com contexto e alternativa.
+Destaque: o portão escolhe o motor por veto. Um motor com um erro grave perde, mesmo que seja melhor em todo o resto, porque erro grave é o que este produto não pode cometer.
+E o juiz LLM ficou fora dos portões: com 25 casos todos reprovados, calibrá-lo seria ajustar ao gabarito (decisão 0020).
+Origem: docs/decisoes/0001, 0002, 0004, 0014, 0017, 0019.
 -->
 
 ---

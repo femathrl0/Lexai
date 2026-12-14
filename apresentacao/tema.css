@@ -81,6 +81,10 @@ section.lead strong { color: var(--creme); }
 /* Rodapé de origem dos números, discreto */
 .fonte { position: absolute; bottom: 22px; left: 72px; font-size: 16px; color: var(--cinza); }
 
+/* Tabela densa: muitas métricas num slide só */
+section.densa table { font-size: 21px; }
+section.densa td, section.densa th { padding: 5px 12px; }
+
 /* Slides de reserva (perguntas da banca) */
 section.reserva { background: #f6f9f7; }
 section.reserva h1 { font-size: 36px; border-bottom-color: var(--cinza); }
