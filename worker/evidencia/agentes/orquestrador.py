@@ -65,7 +65,9 @@ class Orquestrador:
         if not estado.triagem.segue_para_busca:
             estado.resposta = RespostaVerificada(tarefa_id=estado.tarefa_id, frases=[], versoes=Versoes(),
                                                  avisos=[estado.triagem.resposta_fixa, guardas.AVISO_LEGAL])
-            self.publicar(Aviso(categoria="recusa", texto=estado.triagem.resposta_fixa))
+            categoria = "ajuda" if estado.triagem.acao == "risco_imediato" else "recusa"
+            self.publicar(Aviso(categoria=categoria, texto=estado.triagem.resposta_fixa))
+            self._publicar_encaminhamento(estado)
             self.publicar(Concluido(versoes=estado.resposta.versoes))
             return estado
 
@@ -92,5 +94,11 @@ class Orquestrador:
                                 trecho_texto=por_id[f.trecho_id].texto[:600]))
         for a in estado.resposta.avisos:
             self.publicar(Aviso(categoria=categoria_aviso(a), texto=a))
+        self._publicar_encaminhamento(estado)
         self.publicar(Concluido(versoes=estado.resposta.versoes))
         return estado
+
+    def _publicar_encaminhamento(self, estado: EstadoTarefa) -> None:
+        """Casos graves (worker/evidencia/casos_sensiveis.py): os canais de ajuda vêm no fim da resposta."""
+        if estado.triagem.encaminhamento:
+            self.publicar(Aviso(categoria="ajuda", texto=estado.triagem.encaminhamento))

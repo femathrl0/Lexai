@@ -70,9 +70,9 @@ describe("avisos na tela", () => {
     expect(html).toContain("Tente de novo.");
   });
   test("cada categoria de aviso tem título próprio", () => {
-    const titulos = (["incerteza", "sem_fonte", "recusa", "encaminhamento", "nova_foto"] as const).map((categoria) =>
+    const titulos = (["incerteza", "sem_fonte", "recusa", "encaminhamento", "nova_foto", "ajuda"] as const).map((categoria) =>
       renderToStaticMarkup(createElement(AvisoResposta, { aviso: { tipo: "aviso", categoria, texto: "x" } })));
-    expect(new Set(titulos).size).toBe(5);
+    expect(new Set(titulos).size).toBe(6);
     expect(titulos.every((h) => !h.includes(">Aviso<"))).toBe(true);
   });
 });

@@ -23,7 +23,8 @@ class Frase(Contrato):
 
 class Aviso(Contrato):
     tipo: Literal["aviso"] = "aviso"
-    categoria: Literal["incerteza", "sem_fonte", "recusa", "encaminhamento", "nova_foto"]
+    # ajuda: canais de atendimento humano nos casos sensíveis (CVV, 190, Disque 100, MPT…), LEXAI_CASOS_SENSIVEIS=1
+    categoria: Literal["incerteza", "sem_fonte", "recusa", "encaminhamento", "nova_foto", "ajuda"]
     texto: str
 
 
