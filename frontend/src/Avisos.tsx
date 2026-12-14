@@ -20,7 +20,7 @@ export function AvisoResposta({ aviso }: { aviso: AvisoEvento }) {
   const titulos: Record<string, string> = {
     incerteza: "Resposta com incerteza", sem_fonte: "Sem fonte suficiente", recusa: "Não foi possível responder",
     encaminhamento: "Orientação profissional", nova_foto: "Envie uma nova foto",
-    definicao: "Glossário", documento: "Envie o documento",
+    definicao: "Glossário", documento: "Envie o documento", ajuda: "Onde pedir ajuda",
   };
   return <div className="response-warning" role="status">
     <strong>{titulos[aviso.categoria] ?? "Aviso"}</strong><p>{aviso.texto}</p>

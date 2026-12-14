@@ -16,7 +16,7 @@ from .resposta import RespostaVerificada
 
 NomeAgente = Literal["orquestrador", "leitura", "triagem", "pesquisa", "analise", "comunicacao", "validacao"]
 Acao = Literal["responder", "orientar_sem_aconselhar", "fora_escopo", "consulta_individual", "institucional",
-               "outra_jurisdicao", "glossario"]
+               "outra_jurisdicao", "glossario", "risco_imediato"]
 Persona = Literal["leigo", "advogado"]
 
 
@@ -42,6 +42,9 @@ class DecisaoTriagem(BaseModel):
     sinais: list[str] = Field(default_factory=list)
     motivo: str = ""
     resposta_fixa: str | None = Field(default=None, description="recusa com encaminhamento; não chama a LLM")
+    # Casos sensíveis (worker/evidencia/casos_sensiveis.py, LEXAI_CASOS_SENSIVEIS=1). Ficam fora do registro.
+    casos_sensiveis: list[str] = Field(default_factory=list, description="casos graves reconhecidos na pergunta")
+    encaminhamento: str | None = Field(default=None, description="canais de ajuda, publicados no fim da resposta")
 
     @property
     def segue_para_busca(self) -> bool:
@@ -107,5 +110,13 @@ class EstadoTarefa(BaseModel):
         A pergunta original pode ter CPF, nome ou número de processo; o que fica é `triagem.pergunta_sanitizada`,
         já mascarada pela Triagem (RNF01: dado pessoal só fica com consentimento). Os caminhos dos arquivos também saem:
         o nome do arquivo costuma ter o nome da pessoa.
+
+        Casos sensíveis (LGPD, art. 11): o tipo do caso e o encaminhamento não são gravados; no risco imediato (ideação
+        suicida, violência), também não a pergunta.
         """
-        return self.model_dump(mode="json", exclude={"pergunta", "arquivos"})
+        fora = {"pergunta": True, "arquivos": True, "triagem": {"casos_sensiveis": True, "encaminhamento": True}}
+        dados = self.model_dump(mode="json", exclude=fora)
+        if self.triagem is not None and self.triagem.acao == "risco_imediato":
+            dados["triagem"]["pergunta_sanitizada"] = ""
+            dados["consulta"] = None
+        return dados

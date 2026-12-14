@@ -25,7 +25,9 @@ class Aviso(Contrato):
     tipo: Literal["aviso"] = "aviso"
     # definicao: verbete do glossário (LEXAI_GLOSSARIO_TRIAGEM); documento: pedido da foto ou do PDF da decisão
     # do próprio processo (LEXAI_PEDIR_DOCUMENTO). As duas vêm da Triagem, sem busca nem LLM.
-    categoria: Literal["incerteza", "sem_fonte", "recusa", "encaminhamento", "nova_foto", "definicao", "documento"]
+    # ajuda: canais de atendimento humano nos casos sensíveis (CVV, 190, Disque 100, MPT…), LEXAI_CASOS_SENSIVEIS=1
+    categoria: Literal["incerteza", "sem_fonte", "recusa", "encaminhamento", "nova_foto", "definicao", "documento",
+                       "ajuda"]
     texto: str
 
 

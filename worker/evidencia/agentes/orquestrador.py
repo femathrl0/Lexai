@@ -30,7 +30,9 @@ def categoria_aviso(texto: str) -> str:
 
 
 def categoria_da_triagem(triagem) -> str:
-    """Resposta fixa da Triagem: verbete do glossário, pedido do documento ou recusa com encaminhamento."""
+    """Resposta fixa da Triagem: canais de ajuda, verbete do glossário, pedido do documento ou recusa."""
+    if triagem.acao == "risco_imediato":
+        return "ajuda"
     if triagem.acao == "glossario":
         return "definicao"
     if "decisao_do_processo" in triagem.sinais:
@@ -75,6 +77,7 @@ class Orquestrador:
             estado.resposta = RespostaVerificada(tarefa_id=estado.tarefa_id, frases=[], versoes=Versoes(),
                                                  avisos=[estado.triagem.resposta_fixa, guardas.AVISO_LEGAL])
             self.publicar(Aviso(categoria=categoria_da_triagem(estado.triagem), texto=estado.triagem.resposta_fixa))
+            self._publicar_encaminhamento(estado)
             self.publicar(Concluido(versoes=estado.resposta.versoes))
             return estado
 
@@ -101,5 +104,11 @@ class Orquestrador:
                                 trecho_texto=por_id[f.trecho_id].texto[:600]))
         for a in estado.resposta.avisos:
             self.publicar(Aviso(categoria=categoria_aviso(a), texto=a))
+        self._publicar_encaminhamento(estado)
         self.publicar(Concluido(versoes=estado.resposta.versoes))
         return estado
+
+    def _publicar_encaminhamento(self, estado: EstadoTarefa) -> None:
+        """Casos graves (worker/evidencia/casos_sensiveis.py): os canais de ajuda vêm no fim da resposta."""
+        if estado.triagem.encaminhamento:
+            self.publicar(Aviso(categoria="ajuda", texto=estado.triagem.encaminhamento))
