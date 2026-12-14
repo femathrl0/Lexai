@@ -85,6 +85,8 @@ section.lead strong { color: var(--creme); }
 section.densa table { font-size: 21px; }
 section.densa td, section.densa th { padding: 5px 12px; }
 
+.nota { font-size: 18px; color: var(--cinza); }
+
 /* Slides de reserva (perguntas da banca) */
 section.reserva { background: #f6f9f7; }
 section.reserva h1 { font-size: 36px; border-bottom-color: var(--cinza); }

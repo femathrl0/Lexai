@@ -521,8 +521,17 @@ O custo é a latência: de 13 para 103 s por pergunta.
 - **"Se o advogado corrigiu 98, o sistema não funciona?"** O motor revisado é o v3.6. O número mostra que "aprovado pelo
   validador" não é "juridicamente certo", e por isso o advogado entrou na avaliação. O achado acionável é que 40 erros
   vêm da busca.
-- **"Por que não fine-tuning da LLM nos 67 exemplos?"** Está na fila do Kaggle e fica fora desta versão. Ele melhora a
-  redação, não traz a fonte que não chegou.
+- **"Por que não fine-tuning da LLM nos 67 exemplos?"** Porque o erro está na busca: em 40 das 111, a norma não chegou
+  ao modelo, e fine-tuning melhora a redação, não traz a fonte. Por isso atacamos a busca primeiro, com o classificador
+  do tipo da pergunta (ML): nas 82 perguntas sobre o processo, Acerto@1 de 0,439 para 0,476 (+8,4%), artigos de processo
+  no top 3 de 89,4% para 97,2%, 5 perguntas subiram e nenhuma caiu. Está implementado e testado (PR #169), desligado em
+  produção e medido no lex_clt.ai; no Lexai ainda falta medir. O fine-tuning nos 67 exemplos segue na fila do Kaggle.
+- **"E o glossário? E o MCP?"** Glossário: 149 termos; pergunta que é só o significado de um termo recebe o verbete na
+  Triagem em menos de 1 ms, sem busca nem LLM (implementado, desligado). MCP do DataJud: ferramenta da equipe para
+  consultar processos no CNJ, fora do site; não entra no fluxo do usuário. Slide de reserva "Classificador do tipo da
+  pergunta, glossário e MCP".
+- **"Por que o classificador não está ligado?"** Entrou na véspera; ligar em produção sem medir no Lexai seria trocar uma
+  medida por um palpite. Liga com uma variável (`LEXAI_ROTA_PROCESSO=1`) depois de rodar a avaliação com e sem ela.
 - **"Os resultados são estatisticamente significativos?"** Com 15 perguntas, não. A comparação mostra a direção; a
   revisão do advogado (111) dá mais volume.
 
@@ -553,6 +562,8 @@ um teste no CI."
 | Número, relator, data | regex | inventar um número é pior que não achar | acerto 0,985 · 0,966 · 0,820; inventado 0,7% · 2,1% · 3,5% | — | `treino/relatorios/extrator_campos.md` |
 | Aceitar a foto | checagem de nitidez, contraste, inclinação, resolução e corte + OCR | recusar antes de ler errado: 2% de ruído derruba o resultado por pedido de 0,92 para 0,70 | P = R 1,00 na recusa; CER 0,024 nas boas | — | `relatorio-final.md` §7; `treino/relatorios/ruido_ocr.md` |
 | Achar a lei | ML: BGE-M3 (denso) + texto completo, RRF, reranker `bge-reranker-v2-m3` | a pergunta leiga não usa as palavras da lei | nDCG@5 0,959 (dev) e 0,956 (teste); Recall@3 1,00 | mMiniLM 0,903; só denso 0,877; híbrido sem reranker 0,826 | `treino/relatorios/benchmark_rerankers.md` |
+| Pergunta sobre o processo? (PR #169, implementado, desligado) | ML: BGE-M3 + regressão logística, limiar 0,51 | errar a rota é pior que não rotear; usa o vetor que a busca já calcula (0,1 ms) | acurácia 0,951, precisão 0,951, recall 0,959, F1 0,955, AUC 0,992 (226 perguntas, CV 5 × 3); na busca, Acerto@1 0,439 → 0,476 (+8,4%), artigos de processo no top 3 89,4% → 97,2%, 5 subiram e 0 caíram (82 perguntas, lex_clt.ai) | regra de palavras F1 0,000; TF-IDF + LR 0,924; TF-IDF + SVM 0,919; híbrido + LR 0,946; híbrido + XGBoost 0,918 | `avaliacao/resultados/tipo_pergunta/` |
+| Significado de um termo (PR #169, implementado, desligado) | glossário de 149 termos na Triagem | "o que é preposto?" tem resposta fixa: sem busca e sem LLM | menos de 1 ms | — | `corpus/catalogo/glossario.json` |
 | Achar a súmula | o mesmo índice único | uma busca só, uma versão só (decisão 0001) | MRR@10 0,86; Hit@3 0,875; a súmula chega em 15 de 16 | integração antiga: MRR 0,13 (base sem súmulas) | `avaliacao/resultados/recuperacao_jurisprudencia.md` |
 | Conferir cada frase | ML: NLI mDeBERTa, limiar 0,55 | similaridade diz "parecido"; NLI diz "sustenta" | P = R 0,912 nos 105 pares-ouro (6 liberadas sem sustentação, 6 boas barradas) | juiz LLM 27B: 0 de 25 contra o advogado | `treino/relatorios/benchmark_nli.md`; decisão 0020 |
 | Redigir | LLM: qwen3:8b no M4 (avaliação); Qwen3 32B por API (produção) | é a única tarefa sem resposta certa: transformar trecho jurídico em linguagem simples | 15/15 recusas, 9/11 fontes esperadas, 33/33 frases com trecho, Flesch 61,4 | LLM sozinha: 11/15, 6/11, 0 de 117 frases com fonte | `avaliacao/configuracoes/relatorio_semana3.md` |
@@ -702,8 +713,8 @@ limitações.
 - **"O que vocês fariam diferente?"** Começar a revisão jurídica mais cedo: ela mostrou que o problema principal era a
   busca, e teríamos atacado isso antes.
 - **"Qual decisão vocês mais defendem?"** Recusar por regra, antes da LLM, e verificar frase a frase.
-- **"O que é o próximo passo?"** Melhorar a busca nas 41 perguntas da lista do RAG, fazer o teste com pessoas e o
-  fine-tuning nos 67 exemplos do advogado.
+- **"O que é o próximo passo?"** Ligar no Lexai o classificador que já melhorou a busca no lex_clt.ai e medir nas 41
+  perguntas da lista do RAG, fazer o teste com pessoas e o fine-tuning nos 67 exemplos do advogado.
 - **"Como a equipe se dividiu?"** Cada pessoa com uma frente técnica. As decisões estão em `docs/decisoes/`, com data
   e motivo.
 
@@ -740,20 +751,20 @@ limitações.
 | 3 Proposta | João | 0:50 | 1:50 |
 | 4 Por que ML/LLM | Laysa | 0:40 | 2:30 |
 | 5 Os cinco agentes | Laysa | 0:35 | 3:05 |
-| 6 Onde usamos IA, e por quê | Laysa | 0:50 | 3:55 |
-| 7 Demo ao vivo | Mayara | 1:30 | 5:25 |
-| 8 Quando dá errado | Mayara | 0:40 | 6:05 |
-| 9 Arquitetura | Felipe | 0:35 | 6:40 |
-| 10 Produção e custo | Felipe | 0:50 | 7:30 |
-| 11 Como testamos | Felipe | 0:45 | 8:15 |
-| 12 Ciclo de vida | Felipe | 0:45 | 9:00 |
-| 13 Monitoramento e deriva | Felipe | 0:35 | 9:35 |
-| 14 Resultados | Laysa | 0:35 | 10:10 |
-| 15 Modelos | Laysa | 0:45 | 10:55 |
-| 16 Erros e quem avalia o avaliador | Laysa | 0:55 | 11:50 |
-| 17 Encerramento | Mayara | 0:30 | 12:20 |
+| 6 Onde usamos IA, e por quê | Laysa | 1:00 | 4:05 |
+| 7 Demo ao vivo | Mayara | 1:30 | 5:35 |
+| 8 Quando dá errado | Mayara | 0:40 | 6:15 |
+| 9 Arquitetura | Felipe | 0:35 | 6:50 |
+| 10 Produção e custo | Felipe | 0:50 | 7:40 |
+| 11 Como testamos | Felipe | 0:45 | 8:25 |
+| 12 Ciclo de vida | Felipe | 0:45 | 9:10 |
+| 13 Monitoramento e deriva | Felipe | 0:35 | 9:45 |
+| 14 Resultados | Laysa | 0:35 | 10:20 |
+| 15 Modelos | Laysa | 0:45 | 11:05 |
+| 16 Erros e quem avalia o avaliador | Laysa | 0:55 | 12:00 |
+| 17 Encerramento | Mayara | 0:30 | 12:30 |
 
-Sobram cerca de 2 min 40 s de folga para as trocas de quem fala e para imprevistos. **Regra do ensaio:** se passar de 14
+Sobram cerca de 2 min 30 s de folga para as trocas de quem fala e para imprevistos. **Regra do ensaio:** se passar de 14
 min, corte texto das notas, não slides.
 
 **Passagens (a última frase de quem sai chama quem entra):**
@@ -763,7 +774,7 @@ min, corte texto das notas, não slides.
 - Felipe → Laysa (slide 13 → 14): "A Laysa mostra o que os números dizem, inclusive onde erramos."
 - Laysa → Mayara (slide 16 → 17): "A Mayara fecha."
 
-**Equilíbrio:** Laysa cerca de 4 min 20 s, Felipe 3 min 30 s, Mayara 2 min 40 s e João 1 min 50 s. Laysa e Felipe
+**Equilíbrio:** Laysa cerca de 4 min 30 s, Felipe 3 min 30 s, Mayara 2 min 40 s e João 1 min 50 s. Laysa e Felipe
 ficam com a defesa técnica (métricas, testes e IA, o foco dos mentores); João e Mayara falam quase o mesmo tempo, mas em trechos de narrativa, sem números para
 defender.
 
