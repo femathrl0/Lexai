@@ -85,6 +85,10 @@ section.lead strong { color: var(--creme); }
 section.densa table { font-size: 21px; }
 section.densa td, section.densa th { padding: 5px 12px; }
 
+section.vencedor tr:has(strong) td { background: #d8eee4; border-top: 2px solid #1f6b52; border-bottom: 2px solid #1f6b52; }
+section.vencedor table { font-size: 22px; }
+section.vencedor td, section.vencedor th { padding: 6px 14px; }
+
 .nota { font-size: 18px; color: var(--cinza); }
 
 /* Slides de reserva (perguntas da banca) */

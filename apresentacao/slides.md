@@ -112,7 +112,7 @@ Origem: docs/decisoes/0002-orquestracao-multiagente.md.
 | Tipo, fase e resultado do pedido | regras | venceram os modelos treinados | F1 0,942 e 0,982 |
 | Aceitar ou recusar a foto | checagem de imagem + OCR | recusar antes de ler errado | P = R 1,00 · CER 0,024 |
 | Achar a lei e a súmula | ML: BGE-M3 + reranker | acha pelo sentido, não só pela palavra | nDCG@5 0,956 |
-| Pergunta sobre o processo? * | ML: BGE-M3 + regressão logística | põe os artigos de processo na frente | F1 0,955 · Acerto@1 0,439 → 0,476 |
+| Pergunta sobre o processo? * | ML: **BGE-M3 + regressão logística**, o melhor de 6 | põe os artigos de processo na frente | **F1 0,955** · Acerto@1 0,439 → 0,476 |
 | Conferir cada frase | ML: NLI mDeBERTa | mede sustentação, não semelhança | P = R 0,912 |
 | Redigir a explicação | LLM: Qwen3 | a única tarefa sem resposta certa | 33/33 frases com fonte |
 
@@ -123,7 +123,7 @@ Origem: docs/decisoes/0002-orquestracao-multiagente.md.
 A regra do projeto: o que tem resposta certa é decidido por regra ou modelo medido; a LLM só redige. Cada linha tem a medida que justifica a escolha.
 Conselho: regras, antes de qualquer LLM; não custa token e não depende de o modelo obedecer. Tipo, fase e resultado: regras, porque venceram os treinados sem aumentar o erro grave (slide 15).
 Busca: o BGE-M3 transforma pergunta e trecho em vetores e acha pelo sentido; o reranker lê os dois juntos e reordena. Verificação: o NLI diz se o trecho sustenta a frase, não se é parecido.
-Classificador do tipo da pergunta (ML): diz se a pergunta é sobre o processo e, com confiança, põe os artigos de processo da CLT e do CPC na frente. Atacamos a busca porque é nela que está o erro (slide 16). Em 82 perguntas no lex_clt.ai, o artigo certo em 1º lugar subiu de 36 para 39 e nenhuma pergunta piorou. Está implementado, desligado em produção, a medir no Lexai.
+Classificador do tipo da pergunta (ML): venceu 6 candidatos no MLflow, com F1 0,955 e AUC 0,992 (reserva "Classificador de ML"). Diz se a pergunta é sobre o processo e, com confiança, põe os artigos de processo da CLT e do CPC na frente. Atacamos a busca porque é nela que está o erro (slide 16). Em 82 perguntas no lex_clt.ai, o artigo certo em 1º lugar subiu de 36 para 39 e nenhuma pergunta piorou. Está implementado, desligado em produção, a medir no Lexai.
 Glossário (149 termos): pergunta que é só o significado de um termo ("o que é preposto?") recebe o verbete na Triagem, em menos de 1 ms, sem busca e sem LLM. Também implementado e desligado.
 A LLM entra só na redação, e só com texto mascarado. O preço é a latência: cada frase passa pelo verificador.
 Passagem: "A Mayara mostra isso funcionando, em produção."
@@ -397,6 +397,30 @@ Obrigado; o app está no QR.
 <!--
 Total 1.120 (pytest --collect-only em 14/12); o "sistema atual" são 600, o resto é o motor v3.6, que segue no portão dos motores.
 No CI de PR rodam os testes sem serviços externos, com cobertura; os de integração (fila real do RQ, migrações com pgvector) rodam toda noite e em cada merge (integracao.yml).
+-->
+
+---
+
+<!-- _class: reserva vencedor -->
+
+# Classificador de ML: BGE-M3 + regressão logística venceu os 6 candidatos
+
+| Candidato | F1 | AUC | Tempo por pergunta |
+|---|---|---|---|
+| Regra de palavras (sem ML) | 0,922 † | 0,915 | 0,002 ms |
+| TF-IDF + regressão logística | 0,924 | 0,971 | 0,10 ms |
+| TF-IDF + SVM linear | 0,919 | 0,972 | 0,10 ms |
+| **BGE-M3 + regressão logística (escolhido)** | **0,955** | **0,992** | **0,1 ms** |
+| Híbrido + regressão logística | 0,946 | 0,990 | 0,12 ms |
+| Híbrido + XGBoost | 0,918 | 0,986 | 0,16 ms |
+
+226 perguntas (122 sobre o processo), validação cruzada 5 × 3, MLflow. Acurácia 0,951, recall 0,959. <span class="nota">† sem limiar: a regra não alcança precisão 0,95 e nunca roteia</span>
+
+<!--
+Por que esse venceu: maior F1 (0,955) e maior AUC (0,992) entre os 6, com recall 0,959 e precisão 0,951, acima da precisão mínima de 0,95 que exigimos, porque errar a rota é pior que não rotear.
+Custa quase nada: usa o vetor BGE-M3 que a busca já calcula; no serviço, é um produto escalar com 1.024 pesos guardados em JSON, sem pickle e sem scikit-learn (0,1 ms).
+F1 dos demais é na rota, com o limiar que dá precisão 0,95. A regra de palavras não tem probabilidade, então não tem limiar de confiança: o 0,922 é com corte fixo e, na rota, ela não roteia nenhuma pergunta.
+Origem: avaliacao/resultados/tipo_pergunta/classificador.json; treino/classificador_tipo_pergunta.py; experimento lexai-tipo-pergunta no MLflow (PR #169).
 -->
 
 ---
