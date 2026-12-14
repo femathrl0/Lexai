@@ -45,7 +45,7 @@ A Ana recebeu este trecho. "Parcialmente procedente" quer dizer que ganhou uma p
 A pergunta essencial: como a IA ajuda o trabalhador a entender o processo, a fase e os próximos passos, sem substituir a orientação jurídica.
 Escopo: Justiça do Trabalho, TRT-10 como piloto. Fora: prever quem ganha, redigir peças, aconselhar sobre o caso.
 O trecho é do documento fictício da demo (avaliacao/multimodal/documentos/sentenca_verbas_rescisorias.txt).
-Passagem: "A Laysa explica o que o Lexai propõe e como medimos se ele funciona."
+Siga direto para o próximo slide (ainda é você): "O que o Lexai propõe é isto."
 Origem: docs/relatorio-final.md, seção 2.
 -->
 
@@ -64,10 +64,11 @@ Origem: docs/relatorio-final.md, seção 2.
 | "Cabe recurso ordinário em 8 dias (art. 895 da CLT)." | "Vale a pena recorrer." |
 
 <!--
-[1:00–1:50 · Laysa] Critério 1 (sucesso).
-A proposta: ler o documento (PDF ou foto) e explicar em linguagem simples o que decidiu, em que fase está e o que costuma vir depois. Cada frase mostra o trecho da lei, da súmula ou do documento.
-A linha é: a frase continua verdadeira para qualquer trabalhador na mesma situação? Então é informação. Se depende dos fatos dele, é conselho, e o Lexai encaminha a advogado, Defensoria ou sindicato.
-Critérios de sucesso: zero erro grave, toda frase com fonte, recusa correta de conselho. A compreensão de quem usa seria medida por um teste com pessoas (SUS ≥ 68); ele está planejado, não foi feito. Isso nos deixa no nível 2 neste ponto.
+[1:00–1:50 · João] Critério 1 (sucesso).
+A proposta: o Lexai lê o documento (PDF ou foto) e explica em linguagem simples o que foi decidido, em que fase o processo está e o que costuma vir depois. Cada frase mostra de onde veio: a lei, a súmula ou o próprio documento.
+A linha que não cruzamos está na tabela: informação vale para qualquer trabalhador na mesma situação; conselho depende do caso da pessoa. Conselho o Lexai recusa e encaminha a advogado, Defensoria ou sindicato.
+Como medimos o sucesso: nenhum erro grave, toda frase com fonte e todos os pedidos de conselho recusados. Ainda falta um teste com pessoas para medir se elas entendem melhor; ele está planejado, não foi feito.
+Passagem: "A Laysa explica por que uma LLM sozinha não resolve isso e como montamos a IA."
 Origem: relatorio-final.md, seções 2 e 10; 15/15 vem da comparação da semana 3.
 -->
 
@@ -96,7 +97,7 @@ Origem: avaliacao/configuracoes/relatorio_semana3.md (qwen3:8b, 15 perguntas); n
 A Triagem mascara dados pessoais e recusa pedido de conselho antes de qualquer LLM. A Pesquisa busca lei, súmulas e o documento da pessoa.
 A Análise escreve cada frase presa a um trecho; a Comunicação simplifica; a Validação confere cada frase com NLI.
 Frase sem sustentação volta uma vez para reescrita; se nenhuma tiver fonte, nova busca uma vez. O streaming é por frase: o usuário nunca vê uma frase que o verificador não leu.
-Passagem: "Agora o Davi mostra isso funcionando, em produção."
+Passagem: "Agora a Mayara mostra isso funcionando, em produção."
 Origem: docs/decisoes/0002-orquestracao-multiagente.md.
 -->
 
@@ -121,8 +122,8 @@ Origem: docs/decisoes/0002-orquestracao-multiagente.md.
 </div>
 
 <!--
-[3:05–4:35 · Davi] Critério 3. Vídeo de cerca de 90 s gravado em produção (Azure); se der tempo e a rede ajudar, mostrar ao vivo pelo QR.
-Narração: a Ana envia o documento como visitante, nada fica guardado. O resumo diz o que foi concedido e o que foi negado, com o trecho do dispositivo.
+[3:05–4:35 · Mayara] Critério 3. Vídeo de cerca de 90 s gravado em produção (Azure); não precisa mostrar ao vivo, o QR fica para quem quiser testar.
+Narração (acompanhe o vídeo, uma frase por passo): a Ana envia o documento como visitante, nada fica guardado. O resumo diz o que foi concedido e o que foi negado, com o trecho do dispositivo.
 Ela pergunta sobre a multa do art. 477; cada frase da resposta tem o trecho. Em "De onde veio esta resposta" aparecem a lei, a súmula e o trecho do próprio documento.
 Documento fictício: avaliacao/multimodal/documentos/.
 -->
@@ -139,11 +140,14 @@ Documento fictício: avaliacao/multimodal/documentos/.
 | LLM fora do ar | resultado por pedido, fases e checklists seguem (regras) |
 
 <!--
-[4:35–5:15 · Davi] Critério 3.
-Os erros esperados têm caminho próprio. Pedido de conselho é barrado pela Triagem por regras (F1 1,000 nos 35 casos reais), antes de qualquer LLM.
-Foto ruim: a checagem de nitidez, contraste, inclinação e corte recusou as ruins com precisão e recall de 1,00 no conjunto sintético.
-O resultado de cada pedido vem das regras, e o catálogo de fases e os checklists são conteúdo fixo com fonte literal: com LEXAI_SEM_LLM=1 o documento é analisado sem a explicação da LLM (worker/pipelines.py).
+[4:35–5:15 · Mayara] Critério 3.
+E quando algo dá errado? Cada caso tem um caminho próprio; é só ler a tabela, linha a linha.
+Se a pessoa pede conselho, como "vale a pena recorrer?", o Lexai recusa e indica onde buscar orientação, sem nem chamar a LLM.
+Se a foto está desfocada ou cortada, ele diz o motivo e pede outra.
+Frase que não tem um trecho que a sustente não aparece na tela.
+E se a LLM sair do ar, o resultado de cada pedido, as fases e os checklists continuam funcionando, porque vêm de regras.
 Passagem: "O Felipe mostra como isso é construído e operado."
+Se perguntarem os números (F1 1,000 da recusa nos 35 casos reais; precisão e recall de 1,00 na foto ruim; LEXAI_SEM_LLM=1), passe para a Laysa ou o Felipe.
 Origem: relatorio-final.md, seções 5, 7 e 9.
 -->
 
@@ -241,7 +245,7 @@ Origem: apresentacao/custos.md (preços de 10/12, API da Azure e do OpenRouter).
 O DAG lexai_motor avalia os dois motores de resposta nos dois conjuntos. O portão veta qualquer erro grave e depois compara fonte e NLI. Uma pessoa aprova vendo a tabela. Só então o alias "em-uso" muda no MLflow, e o smoke em produção confirma; se falhar, rollback.
 Rodamos esse ciclo em produção em 10/12. Na primeira execução o portão vetou os dois motores e manteve o atual, sem ninguém intervir. Os vetos nos levaram a dois bugs da medição: o v3.6 quebrava no Airflow e a checagem de números lia o trecho cortado. Corrigimos com teste e rodamos de novo. [RESULTADO DA 2ª EXECUÇÃO]
 Com franqueza: não temos teste A/B nem shadow com tráfego real. O nosso "canário" é o smoke de uma pergunta real com rollback automático. Isso é nível 2 com elementos de 3.
-Passagem: "A Laysa mostra como sabemos quando o modelo piora e o que os números dizem."
+Siga direto para o próximo slide (ainda é você): "E como sabemos quando o modelo piora?"
 Origem: orquestracao/dags/lexai_motor.py; docs/decisoes/0017.
 -->
 
@@ -255,11 +259,12 @@ Origem: orquestracao/dags/lexai_motor.py; docs/decisoes/0017.
 - **Alerta** gera lote para anotar
 
 <!--
-[8:30–9:10 · Laysa] Critério 5.
+[8:30–9:10 · Felipe] Critério 5.
 O DAG lexai_monitoramento roda todo dia: compara as perguntas recentes com a referência (Evidently) e confere a idade dos modelos e do corpus.
-Cada resposta vira um trace no MLflow com o tempo de cada agente e os tokens; é de lá que veio o custo por pergunta mostrado pelo Felipe.
+Cada resposta vira um trace no MLflow com o tempo de cada agente e os tokens; é de lá que veio o custo por pergunta do slide de custos.
 Os logs são JSON e nunca guardam o texto do documento ou da pergunta (LGPD).
 Lacuna para o nível 3: não temos painel de operação nem alerta por e-mail; escolhemos não subir Prometheus e Grafana (decisão 0018).
+Passagem: "A Laysa mostra o que os números dizem, inclusive onde erramos."
 Origem: orquestracao/dags/lexai_monitoramento.py; docs/decisoes/0018-mlflow-como-centro.md.
 -->
 

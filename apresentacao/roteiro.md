@@ -12,30 +12,33 @@ O roteiro segue os **8 critérios que os mentores enviaram**, na ordem deles. Ca
 - **Perguntas prováveis**: com a resposta curta;
 - **Onde estamos na rubrica**: o nível que defendemos e, quando não é o 3, o que falta, dito com franqueza.
 
-**Quem fala.** Os cinco apresentam. O deck está na ordem de quem fala, não na dos critérios: o João abre com o
-problema, a Laysa explica a proposta e a IA, o Davi mostra o produto funcionando, o Felipe explica como ele é
-construído e operado, a Laysa mostra o monitoramento e os números, e a Mayara fecha. João e Mayara ficam com os
-slides mais curtos e sem defesa técnica (abertura e encerramento).
+**Quem fala.** O Davi não vai conseguir apresentar; os outros quatro dividem a fala. O nome dele continua na capa,
+porque o trabalho é do grupo. O deck está na ordem de quem fala, não na dos critérios: o João abre com o problema e a
+proposta, a Laysa explica por que uma LLM sozinha não basta e como a IA é montada, a Mayara mostra o produto
+funcionando, o Felipe explica como ele é construído, operado e monitorado, a Laysa mostra os números e a Mayara fecha.
+
+João e Mayara ficam com as partes **sem defesa técnica**: o problema, a proposta, a narração do vídeo da demo, a tabela
+de "quando dá errado" e o encerramento. As notas desses slides estão em linguagem simples, e os números que a banca
+pode questionar ficam com a Laysa e o Felipe.
 
 | Trecho | Quem | Slides | Critérios | Tempo |
 |---|---|---|---|---|
-| Abertura e o problema (a Ana) | **João** | 1 e 2 | 1 | 1:00 |
-| Proposta, por que ML/LLM e a IA (os cinco agentes) | **Laysa** | 3 a 5 | 1 e parte do 2 | 2:05 |
-| Demo e quando dá errado | **Davi** | 6 e 7 | 3 | 2:10 |
-| Arquitetura, decisões, produção, custos e ciclo de vida (MLOps) | **Felipe** | 8 a 12 | 2, 4 e parte do 5 | 3:15 |
-| Monitoramento e deriva, resultados, modelos e erros | **Laysa** | 13 a 16 | parte do 5 e 6 | 2:50 |
+| Abertura, o problema (a Ana) e a proposta | **João** | 1 a 3 | 1 | 1:50 |
+| Por que ML/LLM e a IA (os cinco agentes) | **Laysa** | 4 e 5 | 1 e parte do 2 | 1:15 |
+| Demo (narração do vídeo) e quando dá errado | **Mayara** | 6 e 7 | 3 | 2:10 |
+| Arquitetura, decisões, produção, custos, ciclo de vida e monitoramento (MLOps) | **Felipe** | 8 a 13 | 2, 4 e 5 | 3:55 |
+| Resultados, modelos e erros | **Laysa** | 14 a 16 | 6 | 2:10 |
 | Encerramento e chamada para perguntas | **Mayara** | 17 | 8 | 0:30 |
 | Perguntas | todos | reserva 18 a 23 | 7 | 10 min |
 
-O critério 5 fica dividido: o **ciclo de vida** (portão, registro, promoção, rollback) é MLOps e fica com o Felipe; o
-**monitoramento e a deriva** (o que os dados mostram em produção) ficam com a Laysa. Se o Davi não puder apresentar, a
-demo passa para o Felipe; mas o critério 8 cobra a fala distribuída, então vale manter três pessoas.
+O critério 5 fica inteiro com o Felipe (ciclo de vida e monitoramento são a mesma frente de MLOps), o que poupa uma
+troca de quem fala entre os slides 12 e 13.
 
 ---
 
 ## 1. Problema e Proposta
 
-**Quem:** João (slide 1, capa, e 2, a Ana) e Laysa (slide 3, proposta, e 4, por que ML/LLM). Cerca de 2 min 30 s.
+**Quem:** João (slide 1, capa, 2, a Ana, e 3, proposta) e Laysa (slide 4, por que ML/LLM). Cerca de 2 min 30 s.
 
 **Mensagem:** o trabalhador recebe um documento que não entende; o Lexai explica cada frase com a fonte e **não
 aconselha**. A LLM sozinha falha exatamente nisso, e nós medimos.
@@ -187,7 +190,12 @@ mascarado**. O documento original nunca sai do servidor.
 
 ## 3. Demonstração
 
-**Quem:** Davi. **Slides e tempo:** 6 (vídeo da demo) e 7 (quando dá errado). Cerca de 2 min 10 s.
+**Quem:** Mayara. **Slides e tempo:** 6 (vídeo da demo) e 7 (quando dá errado). Cerca de 2 min 10 s.
+
+**Para a Mayara:** o vídeo faz a demo; a fala só acompanha o que aparece na tela, um passo por frase (as notas do
+slide 6 seguem a ordem do vídeo). No slide 7, basta ler a tabela linha a linha com as palavras das notas. Não é
+preciso decorar os números do "Estudo técnico" abaixo: se a banca perguntar por eles, a Laysa (recusa e foto) ou o
+Felipe (modo sem LLM, produção) completam.
 
 **Mensagem:** o fluxo principal funciona em produção, e os erros esperados têm caminho próprio.
 
@@ -317,7 +325,7 @@ dos motores, monitoramento e retreino, no Airflow.
 
 ## 5. Monitoramento, Drift e Retreino
 
-**Quem:** Felipe (slide 12, ciclo de vida) e Laysa (slide 13, monitoramento e deriva). Cerca de 1 min 25 s.
+**Quem:** Felipe (slide 12, ciclo de vida, e 13, monitoramento e deriva). Cerca de 1 min 25 s.
 
 **Mensagem:** nada vai ao ar sem portão e aprovação humana, e a deriva é checada todo dia.
 
@@ -514,10 +522,15 @@ limitações.
 
 **Como responder:**
 - **Quem responde:** a pessoa da área, e quem não é da área pode completar:
-  - **Felipe:** arquitetura, deploy, CI/CD, custos, MLflow, Airflow, portões e rollback;
-  - **Laysa:** problema e escopo jurídico, agentes e busca, NLI, deriva, métricas, revisão do advogado e limitações;
-  - **Davi:** app, upload e leitura de foto, filas e streaming, LGPD no app;
-  - **João e Mayara:** o problema, as personas e o escopo (o que o Lexai faz e não faz).
+  - **Felipe:** arquitetura, deploy, CI/CD, custos, MLflow, Airflow, portões, rollback, deriva e monitoramento; também
+    o que era do Davi: app, upload, filas e streaming, LGPD no app;
+  - **Laysa:** escopo jurídico, agentes e busca, NLI, leitura de foto e OCR, métricas, revisão do advogado e
+    limitações;
+  - **João:** o problema, as personas, o escopo (o que o Lexai faz e não faz) e a linha entre informação e conselho;
+  - **Mayara:** o que a pessoa vê no app (o fluxo da demo) e as perguntas simples da demo ("está em produção?", "e com
+    documento real?", "quanto demora?", com as respostas da seção 3).
+- **Se perguntarem pelo Davi:** ele não pôde vir; a parte dele (app, backend e dados) está no repositório e o Felipe
+  responde por ela.
 - **Formato:** resposta curta primeiro (uma frase), depois o número e de onde ele veio. Se a banca quiser mais, abrir
   o slide de reserva.
 - **Limitação:** dizer o que é, por que aconteceu e o que faríamos. Nunca defender o que não medimos.
@@ -562,17 +575,17 @@ limitações.
 |---|---|---|---|
 | 1 Capa | João | 0:25 | 0:25 |
 | 2 A Ana | João | 0:35 | 1:00 |
-| 3 Proposta | Laysa | 0:50 | 1:50 |
+| 3 Proposta | João | 0:50 | 1:50 |
 | 4 Por que ML/LLM | Laysa | 0:40 | 2:30 |
 | 5 Os cinco agentes | Laysa | 0:35 | 3:05 |
-| 6 Demo (vídeo) | Davi | 1:30 | 4:35 |
-| 7 Quando dá errado | Davi | 0:40 | 5:15 |
+| 6 Demo (vídeo) | Mayara | 1:30 | 4:35 |
+| 7 Quando dá errado | Mayara | 0:40 | 5:15 |
 | 8 Arquitetura | Felipe | 0:40 | 5:55 |
 | 9 Decisões | Felipe | 0:30 | 6:25 |
 | 10 Produção | Felipe | 0:35 | 7:00 |
 | 11 Custos | Felipe | 0:45 | 7:45 |
 | 12 Ciclo de vida | Felipe | 0:45 | 8:30 |
-| 13 Monitoramento e deriva | Laysa | 0:40 | 9:10 |
+| 13 Monitoramento e deriva | Felipe | 0:40 | 9:10 |
 | 14 Resultados | Laysa | 0:35 | 9:45 |
 | 15 Modelos | Laysa | 0:45 | 10:30 |
 | 16 Erros e limitações | Laysa | 0:50 | 11:20 |
@@ -582,17 +595,26 @@ Sobram cerca de 3 min de folga para as trocas de quem fala e para imprevistos. *
 min, corte texto das notas, não slides.
 
 **Passagens (a última frase de quem sai chama quem entra):**
-- João → Laysa (slide 2 → 3): "A Laysa explica o que o Lexai propõe e como medimos se ele funciona."
-- Laysa → Davi (slide 5 → 6): "Agora o Davi mostra isso funcionando, em produção."
-- Davi → Felipe (slide 7 → 8): "O Felipe mostra como isso é construído e operado."
-- Felipe → Laysa (slide 12 → 13): "A Laysa mostra como sabemos quando o modelo piora e o que os números dizem."
+- João → Laysa (slide 3 → 4): "A Laysa explica por que uma LLM sozinha não resolve isso e como montamos a IA."
+- Laysa → Mayara (slide 5 → 6): "Agora a Mayara mostra isso funcionando, em produção."
+- Mayara → Felipe (slide 7 → 8): "O Felipe mostra como isso é construído e operado."
+- Felipe → Laysa (slide 13 → 14): "A Laysa mostra o que os números dizem, inclusive onde erramos."
 - Laysa → Mayara (slide 16 → 17): "A Mayara fecha."
 
-**Equilíbrio:** Laysa cerca de 4 min 55 s, Felipe 3 min 15 s, Davi 2 min 10 s, João 1 min e Mayara 30 s.
+**Equilíbrio:** Felipe cerca de 3 min 55 s, Laysa 3 min 25 s, Mayara 2 min 40 s e João 1 min 50 s. Felipe e Laysa
+ficam com a defesa técnica; João e Mayara falam quase o mesmo tempo, mas em trechos de narrativa, sem números para
+defender.
 
-**João e Mayara, o que ensaiar:** o texto das notas dos slides 1, 2 e 17 (cada um tem 3 a 4 frases), mais a
-pergunta essencial do projeto e a linha entre informação e conselho (critério 1, "Estudo técnico"). Nas perguntas
-da banca, podem passar a palavra para quem é da área.
+**João, o que ensaiar:** as notas dos slides 1, 2 e 3 (cada uma tem 3 a 5 frases), a pergunta essencial do projeto e
+a linha entre informação e conselho (critério 1, "Estudo técnico"). Os três números do slide 3 (0 erro grave, 100% com
+fonte, 15/15 recusas) são a meta; se perguntarem como foram medidos, passe para a Laysa.
+
+**Mayara, o que ensaiar:** assistir ao vídeo da demo duas ou três vezes falando junto com ele (notas do slide 6), ler
+a tabela do slide 7 com as palavras das notas e o encerramento (slide 17). Nas perguntas, responde as simples da demo
+(seção 3) e passa as técnicas para o Felipe ou a Laysa.
+
+**Ensaio:** como a Mayara entra no lugar do Davi, ensaiem pelo menos uma vez a sequência 5 → 6 → 7 → 8 com o vídeo
+rodando, para acertar o momento de soltar o vídeo e a passagem para o Felipe.
 
 **Checklist do dia (ter 15/12):**
 - [ ] Cedo: smoke no servidor (o deploy completo deixa a tag gravada em `.tag_atual`) e saldo do OpenRouter.
